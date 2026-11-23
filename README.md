@@ -739,7 +739,7 @@ reads the exported matrix and matching ancestry LD scores. GRCh38 requires
 matching score tables; the NYGC BED panels alone do not provide them.
 After downloading the aligned ancestry panel, prepare signed sparse LD and
 ordinary LD scores together. The default includes all same-chromosome pairs
-at most 1 cM apart. The BIM supplies the genetic map and marker order.
+at most 1 cM apart. The BIM supplies the genetic map and marker order. Use `storage = "int16_bitmap"` for compact signed correlations; the saved scores are accumulated before rounding. Existing calls use float32.
 
 ```r
 GAlist <- prepareLD(GAlist, ancestry = "EUR", nthreads = 16)

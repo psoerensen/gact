@@ -1,3 +1,26 @@
+test_that("compact LD coexists with float32 and preserves prepared scores", {
+  x <- ldscore_fixture()
+  on.exit(unlink(x$root, recursive = TRUE))
+  original <- prepareLD(x$ga, r2 = 1e-5, progress = FALSE)
+  compact <- prepareLD(original, r2 = 1e-5, storage = "int16_bitmap", progress = FALSE)
+  expect_identical(getLDscores(compact), getLDscores(original))
+  a <- readRDS(original$ldPanels$EUR$descriptor)
+  b <- readRDS(compact$ldPanels$EUR$descriptor)
+  expect_identical(a$sparseLD$version, 1L)
+  expect_identical(b$sparseLD$version, 2L)
+  expect_silent(gbase::verify_ld(b))
+  altered <- b
+  altered$ldscores[[1]][1] <- altered$ldscores[[1]][1] + 0.01
+  expect_error(gbase::verify_ld(altered), "scores changed")
+  ids <- b$rsidsLD[[1]]
+  expect_lt(max(abs(gbase::ld_region(b, ids) - gbase::ld_region(a, ids))), 1.54e-5)
+  payload <- c("row_ptr", "col_idx", "values")
+  expect_identical(unname(b$sparseLD$checksums[payload]),
+    unname(tools::md5sum(unlist(b$ldfiles[payload], use.names = FALSE))))
+  expect_identical(prepareLD(compact, r2 = 1e-5, storage = "int16_bitmap", verify = TRUE,
+    progress = FALSE), compact)
+})
+
 test_that("prepareLD persists signed LD and matching scores for both builds", {
   for (build in c("GRCh37", "GRCh38")) {
     x <- ldscore_fixture(build)

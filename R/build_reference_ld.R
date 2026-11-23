@@ -170,6 +170,8 @@ addLDRegions <- function(GAlist, assembly = "GRCh37") {
 #'   downloaded by gact already use this convention.
 #' @param ancestry One or more of EUR, AFR, EAS, SAS or AMR.
 #' @param nthreads Number of computation threads.
+#' @param storage Sparse LD storage. Choose int16_bitmap to write a row bitmap and
+#'   signed 16-bit correlations. Saved ordinary scores use the original correlations.
 #' @param window_cm Positive maximum distance in centimorgans, default 1.
 #'   Requires a populated, nondecreasing genetic map within each chromosome.
 #' @param r2 Inclusive minimum squared correlation, from 0 through 1.
@@ -188,7 +190,8 @@ addLDRegions <- function(GAlist, assembly = "GRCh37") {
 #' @export
 prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
                       r2 = 0, rsids = NULL, overwrite = FALSE,
-                      progress = TRUE, verify = FALSE) {
+                      progress = TRUE, verify = FALSE, storage = c("float32", "int16_bitmap")) {
+  storage <- match.arg(storage)
   build <- .gact_catalog_build(GAlist)
   if (length(build) != 1L || !build %in% c("GRCh37", "GRCh38"))
     stop("GAlist must specify GRCh37 or GRCh38.")
@@ -220,6 +223,12 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
   if (window_cm != 1 || r2 != 0 || !is.null(rsids)) {
     key <- paste(sprintf("%.17g", c(window_cm, r2)), selection_md5, collapse = "/")
     tag <- paste0("ld-", as.character(openssl::md5(key)))
+  }
+  if (storage == "int16_bitmap") {
+    if (!"storage" %in% names(formals(gbase::gprep)))
+      stop("Compact LD requires a gbase installation with int16_bitmap support.")
+    settings$storage <- storage
+    tag <- paste0(tag, ".int16")
   }
   for (population in ancestry) {
     prefix <- file.path(directory, paste0("g1000_", tolower(population)))
@@ -287,7 +296,7 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
       if (progress) message(population, ": opening aligned BED panel")
       if (!overwrite && (file.exists(descriptor) ||
           any(file.exists(paste0(ld_prefix, c(".markers.tsv", ".meta.txt", ".row_ptr.u64.bin",
-                                              ".col_idx.u32.0based.bin", ".values.f32.bin"))))))
+                                              ".col_idx.u32.0based.bin", ".values.f32.bin", ".offsets.u64.bin", ".bitmap.bin", ".values.i16.bin"))))))
         stop("Unverified sparse LD outputs already exist; use overwrite = TRUE to rebuild.")
       # Reuse the existing gsuite indexed reader. Its metadata columns stay
       # disk-backed. The BED already uses the database effect allele.
@@ -306,9 +315,11 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
       if (progress) message(population, ": computing sparse LD and scores (", window_cm,
                             " cM, minimum r^2 ", r2, ")")
       if (overwrite) invisible(gc())
-      gl <- gbase::gprep(gl, task = "sparseld", rsids = rsids, window_cm = window_cm,
+      args <- list(Glist = gl, task = "sparseld", rsids = rsids, window_cm = window_cm,
         r2 = r2, out_prefix = ld_prefix, overwrite = overwrite, nthreads = nthreads,
         progress = progress)
+      if (storage == "int16_bitmap") args$storage <- storage
+      gl <- do.call(gbase::gprep, args)
       gl$assembly <- build
       ids <- gl$rsidsLD[[1L]]
       scores <- unname(gl$ldscores[[1L]])
