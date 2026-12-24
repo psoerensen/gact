@@ -1,4 +1,5 @@
 test_that("local LDSC uses corrected reference and regression sums and a panel M", {
+  skip_without_cm_ld(annotation = TRUE)
   x <- ldscore_fixture()
   on.exit(unlink(x$root, recursive = TRUE))
   hm <- c("rs1", "rs4", "rs5")
@@ -22,6 +23,7 @@ test_that("local LDSC uses corrected reference and regression sums and a panel M
 })
 
 test_that("MAF boundaries, nonvariable SNPs and the extended MHC have distinct roles", {
+  skip_without_cm_ld(annotation = TRUE)
   x <- ldscore_fixture("GRCh37")
   on.exit(unlink(x$root, recursive = TRUE))
   # 50 diploid individuals: one, two, five and six minor alleles in 100 copies.

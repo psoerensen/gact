@@ -23,6 +23,8 @@ correlations and scores from the aligned panel in BED order. The default retains
 pair within 1 cM. Each score is one plus the sum of retained off-diagonal squared correlations.}
 \value{Updated GAlist with the selected sparse panel in \code{ldPanels} and matching
 score table in \code{ldscorePanels}. Save it to persist the selection.}
-\details{The mapped BIM/FAM index is shared across selections. Outputs for distinct settings
+\details{This workflow requires gbase with genetic-distance LD windows.
+When mapped readers are available, the BIM/FAM index is shared across
+selections. Otherwise the metadata is loaded in R. Outputs for distinct settings
 and selections have separate paths in the marker directory. Requires gbase with sparse cM support.}
 \seealso{\code{\link{getLDscores}}, \code{\link{writeMarkerStat}}}

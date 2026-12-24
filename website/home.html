@@ -3,40 +3,48 @@
     <div class="hero-copy">
       <p class="eyebrow">Genomic Association of Complex Traits</p>
       <h1 id="headline">Connect GWAS signals to biology.</h1>
-      <p class="lead">Build a genomic association database for complex traits and diseases. Bring together GWAS summary statistics, reference genotypes and biological annotations in R.</p>
+      <p class="lead">Build a shared genomic reference for complex traits, refine association signals with LD and multivariate models, and prioritise genes, pathways and potential drug targets.</p>
       <div class="actions">
         <a class="button primary" href="guide/getting-started.html">Get started <span aria-hidden="true">→</span></a>
-        <a class="button secondary" href="guide/tutorials.html">Explore tutorials</a>
+        <a class="button secondary" href="guide/inventory.html">Browse inventories</a>
       </div>
     </div>
     <figure class="workflow">
-      <div class="signals" aria-hidden="true">
-        <div class="grid"></div>
-        <div class="points">
-          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <div class="illustration" aria-hidden="true">
+        <div class="stage">
+          <span>Align study summaries</span>
+          <div class="signal-group">
+            <div class="signal-row"><b>Trait A</b><div class="stem-plot"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="signal-row"><b>Trait B</b><div class="stem-plot second"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          </div>
+          <small>Shared marker coordinates and effect alleles</small>
+        </div>
+        <div class="stage">
+          <span>Resolve signals with LD</span>
+          <div class="locus"><div class="locus-block"></div><div class="locus-block strength"></div><div class="locus-block"></div></div>
+          <small>Correlated markers and evidence shared across traits</small>
+        </div>
+        <div class="stage">
+          <span>Connect signals to annotations</span>
+          <div class="feature-path"><b>Regulatory elements</b><em>→</em><b>Genes</b><em>→</em><b>Pathways &amp; targets</b></div>
         </div>
       </div>
-      <div class="tracks">
-        <div><span class="track-swatch variants" aria-hidden="true"></span><span>GWAS signals</span></div>
-        <div><span class="track-swatch ld" aria-hidden="true"></span><span>Reference markers and LD</span></div>
-        <div><span class="track-swatch genes" aria-hidden="true"></span><span>Genes, regulatory elements and pathways</span></div>
-      </div>
-      <figcaption>Study signals and annotations align to a shared marker backbone. Illustration uses schematic data.</figcaption>
+      <figcaption>Schematic workflow from aligned study summaries to prioritised biological features.</figcaption>
     </figure>
   </section>
   <section class="questions" aria-labelledby="questions-title">
     <h2 id="questions-title">Research with gact</h2>
     <div class="cards">
-      <a href="guide/gwas.html"><h3>Compare studies</h3><p>Inspect sources, harmonise alleles and assemble reproducible study collections.</p><span>GWAS summary statistics →</span></a>
-      <a href="guide/reference-data.html"><h3>Model local LD</h3><p>Choose matching marker catalogues, genotype panels, LD scores and genomic regions.</p><span>Genomic reference data →</span></a>
-      <a href="guide/annotations.html"><h3>Interpret associations</h3><p>Map markers to genes, pathways and molecular interactions, then build features for analysis.</p><span>Biological annotations →</span></a>
+      <a href="guide/gwas.html"><h3>Integrate association data</h3><p>Harmonise effect alleles and assemble reproducible collections across studies, traits and ancestries.</p><span>GWAS summary statistics →</span></a>
+      <a href="guide/analyses.html"><h3>Refine genetic signals</h3><p>Use matching LD references, estimate shared genetic architecture and follow worked regional analyses.</p><span>Statistical analyses →</span></a>
+      <a href="guide/annotations.html"><h3>Learn biological patterns</h3><p>Connect variants to regulatory elements, genes and molecular networks to prioritise follow-up.</p><span>Biological annotations →</span></a>
     </div>
   </section>
   <section class="evidence">
-    <h2>Workflows and evidence</h2>
-    <p>Explore fine-mapping, enrichment, genetic correlation and polygenic scoring. The performance guide records which methods, datasets and settings were evaluated.</p>
-    <a href="guide/analyses.html">Statistical analyses →</a>
-    <a href="guide/validation.html">Performance and validation →</a>
+    <h2>Measured workloads</h2>
+    <p>Explore recorded data dimensions, fit times, memory and validation for gene tests, pathway models, genetic correlation and fine-mapping.</p>
+    <a href="guide/validation.html#recorded-workloads">Performance and validation →</a>
+    <a href="guide/tutorials.html">Worked tutorials →</a>
   </section>
 </main>
 <script src="website/legacy-links.js" defer></script>

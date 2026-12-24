@@ -5,6 +5,9 @@ if (!rmarkdown::pandoc_available()) stop("Pandoc is required to render the tutor
 root <- normalizePath(".", winslash = "/", mustWork = TRUE)
 if (!file.exists(file.path(root, "README.Rmd")) || !dir.exists(file.path(root, "Document")))
   stop("Run this script from the gact repository root.")
+required_pandoc <- trimws(readLines(file.path(root, "website", "pandoc-version.txt"), n = 1L))
+if (as.character(rmarkdown::pandoc_version()) != required_pandoc)
+  stop("Use Pandoc ", required_pandoc, " for the site snapshot. Set RSTUDIO_PANDOC to its directory.")
 inputs <- if (length(args)) args else c("README.Rmd", list.files("Document", "\\.Rmd$", full.names = TRUE))
 for (input in inputs) {
   path <- normalizePath(input, winslash = "/", mustWork = TRUE)

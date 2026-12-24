@@ -22,10 +22,12 @@ A data frame of disease associations filtered by the provided gene or protein ID
 This function retrieves disease association data based on protein or gene information from the provided GAlist object. It supports filtering by \code{ENSP} (protein) or \code{ENSG} (gene), and can fetch data from multiple sources: Integrated, Experiments, Knowledge, or Textmining datasets.
 }
 \examples{
+\dontrun{
 # Assuming GAlist is a valid object with the necessary structure
 diseases <- getDISEASES(GAlist, ensg = c("ENSG00000139618"))
 
 # Retrieve data using protein IDs
 diseases_protein <- getDISEASES(GAlist, ensp = c("ENSP00000269305"))
 
+}
 }

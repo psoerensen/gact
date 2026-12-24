@@ -16,5 +16,5 @@ Character vector containing symbol, Ensembl gene ID, description, biotype, chrom
 Requests a human gene-symbol lookup through the Ensembl REST service.
 }
 \details{
-This helper makes a network request and uses GET/content helpers from httr and JSON parsing. It does not cache responses or infer identifier versions.
+This helper requests one record from Ensembl and parses its JSON response.
 }

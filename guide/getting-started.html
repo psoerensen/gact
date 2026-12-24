@@ -19,6 +19,7 @@
 <a href="../index.html">Home</a>
 <a href="../guide/getting-started.html" aria-current="page">Getting started</a>
 <a href="../guide/database.html">Database</a>
+<a href="../guide/inventory.html">Inventories</a>
 <a href="../guide/gwas.html">GWAS summary statistics</a>
 <a href="../guide/reference-data.html">Genomic reference data</a>
 <a href="../guide/annotations.html">Biological annotations</a>
@@ -31,20 +32,45 @@
   </header>
 <main id="content" class="shell guide"><article>
 <h1>Getting started</h1>
-<p>Install gact and open your GRCh38 database descriptor.</p>
+<p>Install gact, then choose a database with the reference build required by your studies. Use GRCh38 for new work.</p>
 <h2 id="install-gact">Install gact</h2>
-<p>Source installation requires a C++17 compiler and zlib development files. Use the Rtools release that matches R on Windows.</p>
+<p>Source installation requires R, a C++17 toolchain and zlib development files. On Windows, install the Rtools release that matches R. The optional analysis packages can be installed as individual workflows require them.</p>
 <pre class="r"><code>install.packages(&quot;remotes&quot;, repos = &quot;https://cloud.r-project.org&quot;)
 options(repos = c(
-  gsuite = &quot;https://psoerensen.github.io/gtools/gsuite/repository&quot;,
+  packages = &quot;https://psoerensen.github.io/gtools/gsuite/repository&quot;,
   CRAN = &quot;https://cloud.r-project.org&quot;
 ))
 remotes::install_github(&quot;psoerensen/gact&quot;)</code></pre>
-<p>In a shared R environment, use a personal library and put it first in <code>.libPaths()</code> before installing. Install only the optional analysis packages needed for your workflow. <code>gact::install_gsuite()</code> is available for that setup.</p>
+<p>In a shared R environment, use a personal library and put it first in <code>.libPaths()</code>. <a href="reference.html#install_gsuite">Package installation options</a></p>
 <h2 id="open-your-database">Open your database</h2>
-<p>Use GRCh38 for new work. Open your saved descriptor once per R session and reuse <code>GAlist</code> as you follow the guides.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Where you work</th>
+<th>Start here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GenomeDK</td>
+<td><a href="database.html#use-the-existing-genomedk-database">Open the existing GRCh38 database</a>.</td>
+</tr>
+<tr>
+<td>Local installation</td>
+<td><a href="database.html#install-prepared-resources-locally">Use prepared components and recipes</a>.</td>
+</tr>
+<tr>
+<td>New database or source</td>
+<td><a href="database.html#build-a-database-from-source-annotations">Build GRCh38 and scan selected studies</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Open your descriptor once per R session. It records the paths of the database resources and the build.</p>
 <pre class="r"><code>GAlist &lt;- readRDS(&quot;GAlist.rds&quot;)  # Use your saved descriptor path.</code></pre>
-<p>Need a database? <a href="database.html#install-or-build">Set up GRCh38</a>. For tutorials using the published GRCh37 dataset, open the <a href="../Document/Download_and_install_gact_database.html">GRCh37 descriptor</a>.</p>
+<h2 id="import-a-study">Import a study</h2>
+<p>With an available GRCh38 recipe, use its accession.</p>
+<pre class="r"><code>GAlist &lt;- gact::ingestGWAS(GAlist, &quot;GCST90274421&quot;)</code></pre>
+<p>Check <code>GAlist$ingest_report</code> for the status, local study ID and quality-control counts. <a href="gwas.html">Get recipes and validate the import</a></p>
 </article></main>
   <footer class="shell footer">
     <span>gact · Genomic Association of Complex Traits</span>

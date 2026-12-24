@@ -43,8 +43,10 @@ triggered by this reader.
 The function reads in precomputed LD score files for the selected ancestry and version, extracts the LD scores, and returns them as a named vector. If the \code{rsids} argument is provided, the returned vector will only include LD scores for the specified rsIDs.
 }
 \examples{
+\dontrun{
 # Example usage:
 GAlist <- list(dirs = c(marker = "/path/to/marker/files"))
 ldscores <- getLDscores(GAlist, ancestry = "EUR", version = "HapMap3", rsids = c("rs123", "rs456"))
 
+}
 }

@@ -1,0 +1,246 @@
+[
+  {
+    "file": "gwas2rsids.rds",
+    "bytes": 3286054
+  },
+  {
+    "file": "map.rds",
+    "bytes": 7388167
+  },
+  {
+    "file": "pmid2eg.rds",
+    "bytes": 7905041
+  },
+  {
+    "file": "reactome2ensg.rds",
+    "bytes": 1104465
+  },
+  {
+    "file": "reactome2names.rds",
+    "bytes": 49249
+  },
+  {
+    "file": "reg2ensr.rds",
+    "bytes": 1796061
+  },
+  {
+    "file": "reg2rsids.rds",
+    "bytes": 8486035
+  },
+  {
+    "file": "regulatory_annotation.rds",
+    "bytes": 7820705
+  },
+  {
+    "file": "rs2vep.rds",
+    "bytes": 46210978
+  },
+  {
+    "file": "stitch2ensg.rds",
+    "bytes": 658908
+  },
+  {
+    "file": "string2ensg.rds",
+    "bytes": 1518158
+  },
+  {
+    "file": "targets.rds",
+    "bytes": 278513
+  },
+  {
+    "file": "atcSets1.rds",
+    "bytes": 12167
+  },
+  {
+    "file": "atcSets2.rds",
+    "bytes": 12568
+  },
+  {
+    "file": "atcSets3.rds",
+    "bytes": 13055
+  },
+  {
+    "file": "atcSets4.rds",
+    "bytes": 14395
+  },
+  {
+    "file": "disease2ensg_human_disease_experiments_filtered.rds",
+    "bytes": 108037
+  },
+  {
+    "file": "disease2ensg_human_disease_experiments_full.rds",
+    "bytes": 962240
+  },
+  {
+    "file": "disease2ensg_human_disease_integrated_full.rds",
+    "bytes": 35570911
+  },
+  {
+    "file": "disease2ensg_human_disease_knowledge_filtered.rds",
+    "bytes": 39610
+  },
+  {
+    "file": "disease2ensg_human_disease_knowledge_full.rds",
+    "bytes": 199476
+  },
+  {
+    "file": "disease2ensg_human_disease_textmining_filtered.rds",
+    "bytes": 983426
+  },
+  {
+    "file": "disease2ensg_human_disease_textmining_full.rds",
+    "bytes": 35229890
+  },
+  {
+    "file": "disease2ensp_human_disease_experiments_filtered.rds",
+    "bytes": 106767
+  },
+  {
+    "file": "disease2ensp_human_disease_experiments_full.rds",
+    "bytes": 917277
+  },
+  {
+    "file": "disease2ensp_human_disease_integrated_full.rds",
+    "bytes": 32522600
+  },
+  {
+    "file": "disease2ensp_human_disease_knowledge_filtered.rds",
+    "bytes": 41295
+  },
+  {
+    "file": "disease2ensp_human_disease_knowledge_full.rds",
+    "bytes": 217581
+  },
+  {
+    "file": "disease2ensp_human_disease_textmining_filtered.rds",
+    "bytes": 959763
+  },
+  {
+    "file": "disease2ensp_human_disease_textmining_full.rds",
+    "bytes": 32229206
+  },
+  {
+    "file": "drug2atc.rds",
+    "bytes": 95782
+  },
+  {
+    "file": "drug2ensg.rds",
+    "bytes": 263445
+  },
+  {
+    "file": "eg2ensg.rds",
+    "bytes": 227863
+  },
+  {
+    "file": "eg2ensp.rds",
+    "bytes": 551448
+  },
+  {
+    "file": "eg2enst.rds",
+    "bytes": 567956
+  },
+  {
+    "file": "eg2pmid.rds",
+    "bytes": 6140872
+  },
+  {
+    "file": "ensg2disease_human_disease_experiments_filtered.rds",
+    "bytes": 108456
+  },
+  {
+    "file": "ensg2disease_human_disease_experiments_full.rds",
+    "bytes": 550268
+  },
+  {
+    "file": "ensg2disease_human_disease_integrated_full.rds",
+    "bytes": 47550865
+  },
+  {
+    "file": "ensg2disease_human_disease_knowledge_filtered.rds",
+    "bytes": 49815
+  },
+  {
+    "file": "ensg2disease_human_disease_knowledge_full.rds",
+    "bytes": 166364
+  },
+  {
+    "file": "ensg2disease_human_disease_textmining_filtered.rds",
+    "bytes": 1222847
+  },
+  {
+    "file": "ensg2disease_human_disease_textmining_full.rds",
+    "bytes": 47259397
+  },
+  {
+    "file": "ensg2eg.rds",
+    "bytes": 224766
+  },
+  {
+    "file": "ensg2ensp.rds",
+    "bytes": 550940
+  },
+  {
+    "file": "ensg2ensr.rds",
+    "bytes": 1419761
+  },
+  {
+    "file": "ensg2enst.rds",
+    "bytes": 567388
+  },
+  {
+    "file": "ensg2reactome.rds",
+    "bytes": 1111003
+  },
+  {
+    "file": "ensg2rsids.rds",
+    "bytes": 31177794
+  },
+  {
+    "file": "ensg2sym.rds",
+    "bytes": 285712
+  },
+  {
+    "file": "ensp2eg.rds",
+    "bytes": 694716
+  },
+  {
+    "file": "ensp2ensg.rds",
+    "bytes": 711482
+  },
+  {
+    "file": "ensp2enst.rds",
+    "bytes": 722769
+  },
+  {
+    "file": "ensr2ensg.rds",
+    "bytes": 1355986
+  },
+  {
+    "file": "ensr2rsids.rds",
+    "bytes": 10810576
+  },
+  {
+    "file": "genesplus_annotation.rds",
+    "bytes": 367865
+  },
+  {
+    "file": "go.rds",
+    "bytes": 1999160
+  },
+  {
+    "file": "GRCh37.ensg2rsids.rds",
+    "bytes": 26769466
+  },
+  {
+    "file": "GRCh37_genesplus_annotation.rds",
+    "bytes": 387408
+  },
+  {
+    "file": "GRCh38.ensg2rsids.rds",
+    "bytes": 31177794
+  },
+  {
+    "file": "GRCh38_genesplus_annotation.rds",
+    "bytes": 367865
+  }
+]

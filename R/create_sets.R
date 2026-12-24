@@ -30,7 +30,7 @@ createSetsDB <- function(GAlist,
                          min_combined_score = 900, min_interactions = 5,
                          overwrite = FALSE) {
 
- message("🧱 Building GACT sets for: ", paste(what, collapse = ", "))
+ message("\U0001f9f1 Building GACT sets for: ", paste(what, collapse = ", "))
 
  #------------------------------------------------------------
  # Normalize directories
@@ -42,7 +42,7 @@ createSetsDB <- function(GAlist,
  check_files <- function(files, label) {
   missing <- files[!file.exists(files)]
   if (length(missing) > 0) {
-   message("⚠️ Skipping ", label, " — missing files:\n  ", paste(basename(missing), collapse = "\n  "))
+   message("\u26a0\ufe0f Skipping ", label, " \u2014 missing files:\n  ", paste(basename(missing), collapse = "\n  "))
    return(FALSE)
   }
   TRUE
@@ -62,7 +62,7 @@ createSetsDB <- function(GAlist,
  if ("gene" %in% what) {
   gtf <- .gact_set_input(GAlist, "gtf")
   marker_file <- file.path(GAlist$dirs["marker"], "markers.txt.gz")
-  if (check_files(c(gtf, marker_file), "Gene–marker sets"))
+  if (check_files(c(gtf, marker_file), "Gene\u2013marker sets"))
    GAlist <- createGeneMarkerSets(GAlist=GAlist, upstream=upstream,
                        downstream=downstream, overwrite=overwrite)
  }
@@ -92,7 +92,7 @@ createSetsDB <- function(GAlist,
   if (length(files) > 0)
    GAlist <- safe_call(createDiseaseSets, GAlist=GAlist, overwrite=overwrite)
   else
-   message("⚠️ Skipping Disease sets — no DISEASES files found.")
+   message("\u26a0\ufe0f Skipping Disease sets \u2014 no DISEASES files found.")
  }
 
  # REGULATORY
@@ -134,7 +134,7 @@ createSetsDB <- function(GAlist,
  GAlist$sets_metadata$min_combined_score <- min_combined_score
  GAlist$sets_metadata$modules <- unique(GAlist$sets_metadata$modules)
 
- message("✅ GACT set construction completed successfully.")
+ message("\u2705 GACT set construction completed successfully.")
  return(GAlist)
 }
 
@@ -158,13 +158,13 @@ safe_call <- function(fun, ...) {
  result <- tryCatch(
   do.call(fun, all_args),
   error = function(e) {
-   warning("❌ ", fun_name, " failed: ", e$message)
+   warning("\u274c ", fun_name, " failed: ", e$message)
    if (length(args) > 0) return(args[[1]]) else return(NULL)
   }
  )
  end_time <- Sys.time()
 
- message("⏱ ", fun_name, " completed in ",
+ message("\u23f1 ", fun_name, " completed in ",
          round(difftime(end_time, start_time, units = "secs"), 2), " sec")
  return(result)
 }
@@ -172,11 +172,10 @@ safe_call <- function(fun, ...) {
 
 
 .gact_set_build <- function(GAlist, build = NULL) {
- builds <- unique(c(.gact_catalog_build(GAlist), .gact_version_metadata(GAlist$version)$build,
-                    GAlist$assembly, GAlist$metadata$catalog$build, build))
- if (length(builds) != 1L || !builds %in% c("GRCh37", "GRCh38"))
+ build <- .gact_catalog_build(GAlist, build)
+ if (!length(build))
   stop("Expected one consistent GRCh37 or GRCh38 assembly in GAlist.")
- builds
+ build
 }
 
 .gact_set_input <- function(GAlist, type, build = NULL) {
@@ -228,42 +227,49 @@ createEnsemblMaps <- function(GAlist, overwrite = FALSE) {
  ))
 
  if (!overwrite && all(file.exists(outfiles))) {
-  message("✅ Ensembl maps already exist — skipping.")
+  message("\u2705 Ensembl maps already exist \u2014 skipping.")
   return(GAlist)
  }
 
- message("📖 Reading Ensembl annotation")
+ message("\U0001f4d6 Reading Ensembl annotation")
  ensembl <- data.table::fread(file, data.table = FALSE)
  ensembl <- subset(ensembl, protein_stable_id != "-")
  ensembl$xref <- tolower(ensembl$xref)
 
- # Create mappings
- GAlist$map$eg2ensg  <- split(ensembl$gene_stable_id,  ensembl$xref)
- GAlist$map$eg2ensp  <- split(ensembl$protein_stable_id, ensembl$xref)
- GAlist$map$eg2enst  <- split(ensembl$transcript_stable_id, ensembl$xref)
+ mappings <- .gact_ensembl_maps(ensembl)
+ for (name in names(mappings)) GAlist$map[[name]] <- mappings[[name]]
 
- GAlist$map$ensp2eg  <- split(ensembl$xref, ensembl$protein_stable_id)
- GAlist$map$ensp2ensg <- split(ensembl$gene_stable_id, ensembl$protein_stable_id)
- GAlist$map$ensp2enst <- split(ensembl$transcript_stable_id, ensembl$protein_stable_id)
-
- GAlist$map$ensg2eg  <- split(ensembl$xref, ensembl$gene_stable_id)
- GAlist$map$ensg2ensp <- split(ensembl$protein_stable_id, ensembl$gene_stable_id)
- GAlist$map$ensg2enst <- split(ensembl$transcript_stable_id, ensembl$gene_stable_id)
-
- # Save all in parallel
  for (nm in names(GAlist$map)) {
   saveRDS(GAlist$map[[nm]], file.path(GAlist$dirs["gsets"], paste0(nm, ".rds")))
  }
 
- message("✅ Ensembl mappings created (", nrow(ensembl), " entries)")
+ message("\u2705 Ensembl mappings created (", nrow(ensembl), " entries)")
  return(GAlist)
+}
+
+.gact_ensembl_maps <- function(ensembl) {
+ maps <- list()
+ # Create mappings
+ maps$eg2ensg  <- split(ensembl$gene_stable_id,  ensembl$xref)
+ maps$eg2ensp  <- split(ensembl$protein_stable_id, ensembl$xref)
+ maps$eg2enst  <- split(ensembl$transcript_stable_id, ensembl$xref)
+
+ maps$ensp2eg  <- split(ensembl$xref, ensembl$protein_stable_id)
+ maps$ensp2ensg <- split(ensembl$gene_stable_id, ensembl$protein_stable_id)
+ maps$ensp2enst <- split(ensembl$transcript_stable_id, ensembl$protein_stable_id)
+
+ maps$ensg2eg  <- split(ensembl$xref, ensembl$gene_stable_id)
+ maps$ensg2ensp <- split(ensembl$protein_stable_id, ensembl$gene_stable_id)
+ maps$ensg2enst <- split(ensembl$transcript_stable_id, ensembl$gene_stable_id)
+
+ maps
 }
 
 createGeneMarkerSets <- function(GAlist, upstream = 35, downstream = 10, overwrite = FALSE) {
 
  outpath <- file.path(GAlist$dirs["gsets"], "ensg2rsids.rds")
  if (!overwrite && file.exists(outpath)) {
-  message("✅ Gene–marker sets already exist — skipping.")
+  message("\u2705 Gene\u2013marker sets already exist \u2014 skipping.")
   return(GAlist)
  }
 
@@ -273,7 +279,7 @@ createGeneMarkerSets <- function(GAlist, upstream = 35, downstream = 10, overwri
  gtf <- .gact_set_input(GAlist, "gtf")
  if (!file.exists(gtf)) stop("Missing GTF file: ", gtf)
 
- message("📖 Reading gene annotation from: ", gtf)
+ message("\U0001f4d6 Reading gene annotation from: ", gtf)
  df <- .gact_read_set_intervals(gtf, .gact_set_build(GAlist))
 
  df <- df[df$type == "gene" & df$source == "ensembl_havana", ]
@@ -281,7 +287,7 @@ createGeneMarkerSets <- function(GAlist, upstream = 35, downstream = 10, overwri
  df$chr <- suppressWarnings(as.integer(df$chr))
  df <- subset(df, chr %in% 1:22)
 
- message("📖 Reading markers")
+ message("\U0001f4d6 Reading markers")
  markers <- data.table::fread(file.path(GAlist$dirs["marker"], "markers.txt.gz"),
                               select=c("chr", "pos", "rsids"))
  markers_dt <- data.table(chr = markers$chr, start = markers$pos, end = markers$pos, rsid = markers$rsids)
@@ -294,14 +300,14 @@ createGeneMarkerSets <- function(GAlist, upstream = 35, downstream = 10, overwri
  data.table::setkey(markers_dt, chr, start, end)
  data.table::setkey(genes_dt, chr, start, end)
 
- message("⚙️ Mapping markers to genes using foverlaps()...")
+ message("\u2699\ufe0f Mapping markers to genes using foverlaps()...")
  overlaps <- data.table::foverlaps(markers_dt, genes_dt, nomatch = 0L)
  ensg2rsids <- split(overlaps$rsid, overlaps$gene_id)
  saveRDS(ensg2rsids, outpath)
  GAlist$sets_metadata$build <- .gact_set_build(GAlist)
  GAlist$sets_metadata$modules <- unique(c(GAlist$sets_metadata$modules, "gene"))
 
- message("✅ Gene–marker mapping done: ", length(ensg2rsids), " genes.")
+ message("\u2705 Gene\u2013marker mapping done: ", length(ensg2rsids), " genes.")
  return(GAlist)
 }
 
@@ -322,7 +328,7 @@ createFunctionalSets <- function(GAlist,
  dirs <- GAlist$dirs
  map <- GAlist$map
 
- message("🧬 Creating functional sets (STRING, STITCH, Reactome)")
+ message("\U0001f9ec Creating functional sets (STRING, STITCH, Reactome)")
 
  # Ensure directories are normalized
  dirs <- lapply(dirs, normalizePath, winslash = "/", mustWork = FALSE)
@@ -336,9 +342,9 @@ createFunctionalSets <- function(GAlist,
  if (!file.exists(string_file)) {
   warning("STRING data missing: ", string_file)
  } else if (!overwrite && file.exists(out_string)) {
-  message("✅ STRING sets already exist — skipping.")
+  message("\u2705 STRING sets already exist \u2014 skipping.")
  } else {
-  message("📖 Reading STRING interactions: ", basename(string_file))
+  message("\U0001f4d6 Reading STRING interactions: ", basename(string_file))
   dt <- data.table::fread(string_file, data.table = TRUE)
   dt[, protein1 := sub("9606\\.", "", protein1)]
   dt[, protein2 := sub("9606\\.", "", protein2)]
@@ -351,7 +357,7 @@ createFunctionalSets <- function(GAlist,
   # Map proteins to genes
   sets <- lapply(sets, function(x) na.omit(unlist(map$ensp2ensg[x])))
   saveRDS(sets, out_string)
-  message("✅ STRING sets saved: ", length(sets), " proteins.")
+  message("\u2705 STRING sets saved: ", length(sets), " proteins.")
  }
 
  # ------------------------------------------------------------
@@ -363,9 +369,9 @@ createFunctionalSets <- function(GAlist,
  if (!file.exists(stitch_file)) {
   warning("STITCH data missing: ", stitch_file)
  } else if (!overwrite && file.exists(out_stitch)) {
-  message("✅ STITCH sets already exist — skipping.")
+  message("\u2705 STITCH sets already exist \u2014 skipping.")
  } else {
-  message("📖 Reading STITCH interactions: ", basename(stitch_file))
+  message("\U0001f4d6 Reading STITCH interactions: ", basename(stitch_file))
   dt <- data.table::fread(stitch_file, data.table = TRUE)
   dt[, protein := sub("9606\\.", "", protein)]
   dt <- dt[protein %in% names(map$ensp2ensg)]
@@ -376,7 +382,7 @@ createFunctionalSets <- function(GAlist,
 
   sets <- lapply(sets, function(x) na.omit(unlist(map$ensp2ensg[x])))
   saveRDS(sets, out_stitch)
-  message("✅ STITCH sets saved: ", length(sets), " chemicals.")
+  message("\u2705 STITCH sets saved: ", length(sets), " chemicals.")
  }
 
  # ------------------------------------------------------------
@@ -391,9 +397,9 @@ createFunctionalSets <- function(GAlist,
  if (!file.exists(reac_map_file) || !file.exists(reac_name_file)) {
   warning("Reactome data missing: ", reac_map_file)
  } else if (!overwrite && all(file.exists(c(out_reac2ensg, out_ensg2reac, out_reac2names)))) {
-  message("✅ Reactome sets already exist — skipping.")
+  message("\u2705 Reactome sets already exist \u2014 skipping.")
  } else {
-  message("📖 Reading Reactome mappings")
+  message("\U0001f4d6 Reading Reactome mappings")
 
   reactome <- data.table::fread(reac_map_file, data.table = FALSE, header = FALSE)
   reactome <- reactome[grep("R-HSA", reactome[[2]]), ]
@@ -410,7 +416,7 @@ createFunctionalSets <- function(GAlist,
   saveRDS(ensg2reac,  out_ensg2reac)
   saveRDS(reac2names, out_reac2names)
 
-  message("✅ Reactome sets saved: ", length(reac2ensg), " pathways.")
+  message("\u2705 Reactome sets saved: ", length(reac2ensg), " pathways.")
  }
 
  # ------------------------------------------------------------
@@ -439,7 +445,7 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
  gsets_dir <- dirs[["gsets"]]
  drugdb_dir <- dirs[["drugdb"]]
 
- message("💊 Creating drug–gene–ATC mapping sets")
+ message("\U0001f48a Creating drug\u2013gene\u2013ATC mapping sets")
 
  #--------------------------------------------------
  # 1️⃣ Load DGIdb data
@@ -451,7 +457,7 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
   return(GAlist)
  }
 
- message("📖 Reading DGIdb data")
+ message("\U0001f4d6 Reading DGIdb data")
  interactions <- data.table::fread(dgi_paths[1], quote = "\"", data.table = FALSE)
  genes_df <- data.table::fread(dgi_paths[2], quote = "\"", data.table = FALSE)
  drugs_df <- data.table::fread(dgi_paths[3], quote = "\"", data.table = FALSE)
@@ -460,7 +466,7 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
  # 2️⃣ Load HGNC mapping (used to translate to ENSG)
  #--------------------------------------------------
  hgnc_url <- "https://ftp.ebi.ac.uk/pub/databases/genenames/out_of_date_hgnc/tsv/hgnc_complete_set.txt"
- message("📖 Reading HGNC annotation: ", basename(hgnc_url))
+ message("\U0001f4d6 Reading HGNC annotation: ", basename(hgnc_url))
  #hgnc <- data.table::fread(hgnc_url, data.table = FALSE)
  hgnc <- tryCatch(
   data.table::fread(hgnc_url, data.table = FALSE),
@@ -479,7 +485,7 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
  #--------------------------------------------------
  # 3️⃣ Build drug → gene mappings via HGNC
  #--------------------------------------------------
- message("⚙️ Mapping DGIdb drugs to HGNC/Ensembl")
+ message("\u2699\ufe0f Mapping DGIdb drugs to HGNC/Ensembl")
  interactions$gene_concept_id <- tolower(interactions$gene_concept_id)
 
  drug2hgnc <- split(interactions$gene_concept_id, f = as.factor(interactions$drug_name))
@@ -489,9 +495,9 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
  out_drug2ensg <- file.path(gsets_dir, "drug2ensg.rds")
  if (overwrite || !file.exists(out_drug2ensg)) {
   saveRDS(drug2ensg, out_drug2ensg)
-  message("✅ Saved drug2ensg (", length(drug2ensg), " drugs).")
+  message("\u2705 Saved drug2ensg (", length(drug2ensg), " drugs).")
  } else {
-  message("✅ drug2ensg already exists — skipping.")
+  message("\u2705 drug2ensg already exists \u2014 skipping.")
  }
 
  #--------------------------------------------------
@@ -514,7 +520,7 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
  }
 
 
- message("📖 Reading ATC codes")
+ message("\U0001f4d6 Reading ATC codes")
  atc <- readRDS(atc_file)
  targets_df <- data.frame(Drug = drugs, Target = ensg, stringsAsFactors = FALSE)
  targets_df$ATC <- "Unknown"
@@ -527,7 +533,7 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
  #--------------------------------------------------
  # 6️⃣ Derive ATC-level groupings (L1–L4)
  #--------------------------------------------------
- message("⚙️ Creating ATC-level sets (L1–L4)")
+ message("\u2699\ufe0f Creating ATC-level sets (L1\u2013L4)")
  known <- subset(targets_df, ATC != "Unknown")
  drug2atc <- setNames(known$ATC, known$Drug)
  saveRDS(drug2atc, file.path(gsets_dir, "drug2atc.rds"))
@@ -569,7 +575,7 @@ createDiseaseSets <- function(GAlist, overwrite = FALSE, min_score = NULL) {
  gsets_dir <- dirs[["gsets"]]
  disease_dir <- dirs[["diseases"]]
 
- message("🧬 Creating disease–gene sets (JensenLab DISEASES)")
+ message("\U0001f9ec Creating disease\u2013gene sets (JensenLab DISEASES)")
 
  #--------------------------------------------------
  # 1️⃣ Check available files
@@ -591,13 +597,13 @@ createDiseaseSets <- function(GAlist, overwrite = FALSE, min_score = NULL) {
   return(GAlist)
  }
 
- message("📂 Found ", length(existing), " disease datasets.")
+ message("\U0001f4c2 Found ", length(existing), " disease datasets.")
 
  #--------------------------------------------------
  # 2️⃣ Iterate over each file and build mappings
  #--------------------------------------------------
  ensp2ensg <- GAlist$map$ensp2ensg
- if (is.null(ensp2ensg)) stop("GAlist$map$ensp2ensg missing — run createEnsemblMaps() first.")
+ if (is.null(ensp2ensg)) stop("GAlist$map$ensp2ensg missing \u2014 run createEnsemblMaps() first.")
 
  for (file in existing) {
   base <- gsub(".tsv.gz", "", basename(file))
@@ -606,11 +612,11 @@ createDiseaseSets <- function(GAlist, overwrite = FALSE, min_score = NULL) {
   out_ensg2 <- file.path(gsets_dir, paste0("ensg2disease_", base, ".rds"))
 
   if (!overwrite && all(file.exists(c(out_ensp, out_ensg, out_ensg2)))) {
-   message("✅ Skipping existing disease set: ", base)
+   message("\u2705 Skipping existing disease set: ", base)
    next
   }
 
-  message("📖 Reading: ", basename(file))
+  message("\U0001f4d6 Reading: ", basename(file))
   df <- data.table::fread(file, data.table = FALSE)
   if (ncol(df) < 4) {
    warning("Unexpected format in: ", basename(file))
@@ -635,7 +641,7 @@ createDiseaseSets <- function(GAlist, overwrite = FALSE, min_score = NULL) {
   #--------------------------------------------------
   # Disease → ENSG (gene-level)
   #--------------------------------------------------
-  message("⚙️ Mapping proteins to genes")
+  message("\u2699\ufe0f Mapping proteins to genes")
   disease2ensg <- lapply(disease2ensp, function(x) unique(unlist(ensp2ensg[x])))
   disease2ensg <- disease2ensg[sapply(disease2ensg, length) > 0]
 
@@ -652,7 +658,7 @@ createDiseaseSets <- function(GAlist, overwrite = FALSE, min_score = NULL) {
   saveRDS(disease2ensp, out_ensp)
   saveRDS(disease2ensg, out_ensg)
   saveRDS(ensg2disease, out_ensg2)
-  message("✅ Saved mappings for ", basename(file), " (",
+  message("\u2705 Saved mappings for ", basename(file), " (",
           length(disease2ensg), " diseases).")
  }
 
@@ -691,7 +697,7 @@ createGWASSets <- function(GAlist, overwrite = FALSE) {
  gwas_file <- file.path(gwas_dir, "gwas-catalog-associations_ontology-annotated.tsv")
  out_file  <- file.path(gsets_dir, "gwas2rsids.rds")
 
- message("🧠 Creating GWAS Catalog trait-to-SNP sets")
+ message("\U0001f9e0 Creating GWAS Catalog trait-to-SNP sets")
 
  if (!file.exists(gwas_file)) {
   warning("Missing GWAS Catalog file: ", gwas_file)
@@ -699,11 +705,11 @@ createGWASSets <- function(GAlist, overwrite = FALSE) {
  }
 
  if (!overwrite && file.exists(out_file)) {
-  message("✅ gwas2rsids.rds already exists — skipping.")
+  message("\u2705 gwas2rsids.rds already exists \u2014 skipping.")
   return(GAlist)
  }
 
- message("📖 Reading GWAS Catalog associations")
+ message("\U0001f4d6 Reading GWAS Catalog associations")
  gwas <- data.table::fread(gwas_file, data.table = FALSE, quote = "")
 
  if (!("MAPPED_TRAIT" %in% names(gwas)) || !("SNPS" %in% names(gwas))) {
@@ -714,7 +720,7 @@ createGWASSets <- function(GAlist, overwrite = FALSE) {
  sets <- lapply(sets, function(x) unique(na.omit(x)))
 
  saveRDS(sets, out_file)
- message("✅ Saved GWAS sets: ", length(sets), " traits.")
+ message("\u2705 Saved GWAS sets: ", length(sets), " traits.")
 
  GAlist$sets_metadata$modules <- unique(c(GAlist$sets_metadata$modules, "gwas"))
  return(GAlist)
@@ -737,7 +743,7 @@ createPubMedSets <- function(GAlist, overwrite = FALSE) {
  out_eg2pmid <- file.path(gsets_dir, "eg2pmid.rds")
  out_pmid2eg <- file.path(gsets_dir, "pmid2eg.rds")
 
- message("📚 Creating PubMed–gene mappings")
+ message("\U0001f4da Creating PubMed\u2013gene mappings")
 
  if (!file.exists(pubmed_file)) {
   warning("Missing gene2pubmed.gz file: ", pubmed_file)
@@ -745,11 +751,11 @@ createPubMedSets <- function(GAlist, overwrite = FALSE) {
  }
 
  if (!overwrite && all(file.exists(c(out_eg2pmid, out_pmid2eg)))) {
-  message("✅ PubMed sets already exist — skipping.")
+  message("\u2705 PubMed sets already exist \u2014 skipping.")
   return(GAlist)
  }
 
- message("📖 Reading NCBI gene2pubmed file")
+ message("\U0001f4d6 Reading NCBI gene2pubmed file")
  pubmed <- data.table::fread(pubmed_file, data.table = FALSE)
  if (ncol(pubmed) < 3) stop("Unexpected gene2pubmed format.")
 
@@ -763,7 +769,7 @@ createPubMedSets <- function(GAlist, overwrite = FALSE) {
  saveRDS(eg2pmid, out_eg2pmid)
  saveRDS(pmid2eg, out_pmid2eg)
 
- message("✅ Saved PubMed–gene mappings (",
+ message("\u2705 Saved PubMed\u2013gene mappings (",
          length(eg2pmid), " Entrez genes, ",
          length(pmid2eg), " PubMed IDs).")
 
@@ -788,7 +794,7 @@ createGeneAnnotationSets <- function(GAlist, overwrite = FALSE) {
  ensg2rsids_file <- file.path(gsets_dir, "ensg2rsids.rds")
  out_file <- file.path(gsets_dir, "genesplus_annotation.rds")
 
- message("🧭 Creating gene coordinate annotation summary")
+ message("\U0001f9ed Creating gene coordinate annotation summary")
 
  if (!file.exists(marker_file) || !file.exists(ensg2rsids_file)) {
   warning("Missing required input files for gene annotation.")
@@ -796,7 +802,7 @@ createGeneAnnotationSets <- function(GAlist, overwrite = FALSE) {
  }
 
  if (!overwrite && file.exists(out_file)) {
-  message("✅ Gene annotation already exists — skipping.")
+  message("\u2705 Gene annotation already exists \u2014 skipping.")
   return(GAlist)
  }
 
@@ -813,7 +819,7 @@ createGeneAnnotationSets <- function(GAlist, overwrite = FALSE) {
  df$length <- df$stop - df$start
 
  saveRDS(df, out_file)
- message("✅ Saved gene coordinate annotation (", nrow(df), " genes).")
+ message("\u2705 Saved gene coordinate annotation (", nrow(df), " genes).")
 
  GAlist$sets_metadata$modules <- unique(c(GAlist$sets_metadata$modules, "gene_annotation"))
  return(GAlist)
@@ -844,15 +850,15 @@ createStringSets <- function(GAlist,
  out_forward <- file.path(dirs[["gsets"]], "string2ensg.rds")
  out_reverse <- file.path(dirs[["gsets"]], "ensg2string.rds")
 
- message("🧠 Creating STRING protein–protein sets")
+ message("\U0001f9e0 Creating STRING protein\u2013protein sets")
 
  if (!file.exists(string_file)) {
-  warning("❌ Missing STRING file: ", string_file)
+  warning("\u274c Missing STRING file: ", string_file)
   return(GAlist)
  }
 
  if (!overwrite && all(file.exists(c(out_forward, out_reverse)))) {
-  message("✅ STRING sets already exist — skipping.")
+  message("\u2705 STRING sets already exist \u2014 skipping.")
   return(GAlist)
  }
 
@@ -867,7 +873,7 @@ createStringSets <- function(GAlist,
 
  saveRDS(string2ensg, out_forward)
 
- message("✅ STRING sets saved :",length(string2ensg))
+ message("\u2705 STRING sets saved :",length(string2ensg))
 
  GAlist$sets_metadata$modules <- unique(c(GAlist$sets_metadata$modules, "string"))
  return(GAlist)
@@ -897,15 +903,15 @@ createStitchSets <- function(GAlist,
  out_forward <- file.path(dirs[["gsets"]], "stitch2ensg.rds")
  out_reverse <- file.path(dirs[["gsets"]], "ensg2stitch.rds")
 
- message("💊 Creating STITCH chemical–protein sets")
+ message("\U0001f48a Creating STITCH chemical\u2013protein sets")
 
  if (!file.exists(stitch_file)) {
-  warning("❌ Missing STITCH file: ", stitch_file)
+  warning("\u274c Missing STITCH file: ", stitch_file)
   return(GAlist)
  }
 
  if (!overwrite && all(file.exists(c(out_forward, out_reverse)))) {
-  message("✅ STITCH sets already exist — skipping.")
+  message("\u2705 STITCH sets already exist \u2014 skipping.")
   return(GAlist)
  }
 
@@ -918,7 +924,7 @@ createStitchSets <- function(GAlist,
  stitch2ensg <- lapply(sets,function(x){na.omit(unlist(GAlist$map$ensp2ensg[x]))})
 
  saveRDS(stitch2ensg, out_forward)
- message("✅ STITCH:",length(stitch2ensg))
+ message("\u2705 STITCH:",length(stitch2ensg))
 
  GAlist$sets_metadata$modules <- unique(c(GAlist$sets_metadata$modules, "stitch"))
  return(GAlist)
@@ -955,16 +961,13 @@ createMarkerSetsDB <- function(GAlist,
    return(NULL)
   }
   if (!overwrite && file.exists(file_out)) {
-   message("✅ ", basename(file_out), " already exists — skipping.")
+   message("\u2705 ", basename(file_out), " already exists \u2014 skipping.")
    return(NULL)
   }
-  message("📖 Reading: ", basename(file_in))
-  fset <- readRDS(file_in)
-  fset <- mapSetsDB(fset, featureID = names(ensg2rsids))
-  sets <- lapply(fset, function(x) unique(unlist(ensg2rsids[x], use.names=FALSE)))
-  sets <- sets[!sapply(sets, is.null)]
+  message("\U0001f4d6 Reading: ", basename(file_in))
+  sets <- .gact_expand_gene_membership(readRDS(file_in), ensg2rsids)
   saveRDS(sets, file_out)
-  message("✅ Saved ", basename(file_out), " (", length(sets), " sets).")
+  message("\u2705 Saved ", basename(file_out), " (", length(sets), " sets).")
   invisible(sets)
  }
 
@@ -973,7 +976,7 @@ createMarkerSetsDB <- function(GAlist,
  #--------------------------------------------------
  ensg2rsids_file <- file.path(gsets_dir, "ensg2rsids.rds")
  if (!file.exists(ensg2rsids_file))
-  stop("Missing ensg2rsids file — run createGeneMarkerSets() first.")
+  stop("Missing ensg2rsids file \u2014 run createGeneMarkerSets() first.")
  ensg2rsids <- readRDS(ensg2rsids_file)
 
  #--------------------------------------------------
@@ -1025,7 +1028,7 @@ createMarkerSetsDB <- function(GAlist,
  #--------------------------------------------------
  if ("drug" %in% what) {
 
-  message("💊 Creating drug-level SNP sets")
+  message("\U0001f48a Creating drug-level SNP sets")
 
   drug2ensg_file <- file.path(gsets_dir, "drug2ensg.rds")
   string2ensg_file <- file.path(gsets_dir, "string2ensg.rds")
@@ -1064,7 +1067,7 @@ createMarkerSetsDB <- function(GAlist,
   drug2string2rsids <- drug2string2rsids[!sapply(drug2string2rsids, is.null)]
   saveRDS(drug2string2rsids, file.path(gsets_dir, "drug2string2rsids.rds"))
 
-  message("✅ Saved drug2rsids and drug2string2rsids")
+  message("\u2705 Saved drug2rsids and drug2string2rsids")
  }
 
  #--------------------------------------------------
@@ -1073,6 +1076,13 @@ createMarkerSetsDB <- function(GAlist,
  GAlist$sets_metadata$modules <- unique(c(GAlist$sets_metadata$modules, "marker"))
  GAlist
 }
+
+.gact_expand_gene_membership <- function(sets, ensg2rsids, use.names = FALSE) {
+ sets <- mapSetsDB(sets, featureID = names(ensg2rsids))
+ sets <- lapply(sets, function(genes) unique(unlist(ensg2rsids[genes], use.names = use.names)))
+ Filter(Negate(is.null), sets)
+}
+
 
 #' Create regulatory element mappings (Ensembl Regulatory Build)
 #'
@@ -1099,7 +1109,7 @@ createRegulatorySets <- function(GAlist,
   if (!overwrite && all(file.exists(file.path(gsets_dir, paste0(outputs, ".rds")))))
     return(GAlist)
 
-  message("🧬 Creating regulatory element mappings (", build, ")")
+  message("\U0001f9ec Creating regulatory element mappings (", build, ")")
 
   #--------------------------------------------------
   # Input checks
@@ -1114,7 +1124,7 @@ createRegulatorySets <- function(GAlist,
 
   ensg2rsids_file <- file.path(gsets_dir, "ensg2rsids.rds")
   if (!file.exists(ensg2rsids_file))
-    stop("Missing ensg2rsids.rds — run createGeneMarkerSets() first.")
+    stop("Missing ensg2rsids.rds \u2014 run createGeneMarkerSets() first.")
   ensg2rsids <- readRDS(ensg2rsids_file)
 
   #--------------------------------------------------
@@ -1141,7 +1151,7 @@ createRegulatorySets <- function(GAlist,
   reg2ensr <- split(df$reg_id, f = as.factor(df$type))
   saveRDS(reg2ensr, file = file.path(gsets_dir, "reg2ensr.rds"))
 
-  message("⚙️ Mapping regulatory elements to SNPs ...")
+  message("\u2699\ufe0f Mapping regulatory elements to SNPs ...")
   markers <- data.table::fread(markers_file, select=c("chr", "pos", "rsids"))
   points <- data.table(chr=markers$chr, start=markers$pos, end=markers$pos)
   intervals <- data.table(chr=df$chr, start=df$start, end=df$end, id=df$reg_id)
@@ -1157,7 +1167,7 @@ createRegulatorySets <- function(GAlist,
   #--------------------------------------------------
   # Map ENSR ↔ ENSG via shared SNPs
   #--------------------------------------------------
-  message("🔗 Linking regulatory features ↔ genes")
+  message("\U0001f517 Linking regulatory features \u2194 genes")
   ensr_df <- data.table(rsids=as.character(unlist(ensr2rsids, use.names=FALSE)),
                         ensr=rep(names(ensr2rsids), lengths(ensr2rsids)))
   ensg_df <- data.table(rsids=as.character(unlist(ensg2rsids, use.names=FALSE)),
@@ -1170,7 +1180,7 @@ createRegulatorySets <- function(GAlist,
   GAlist$sets_metadata$modules <-
     unique(c(GAlist$sets_metadata$modules, "regulatory"))
 
-  message("✅ Regulatory sets created (",
+  message("\u2705 Regulatory sets created (",
           length(ensr2rsids), " ENSR elements).")
   GAlist
 }
@@ -1189,514 +1199,31 @@ createRegulatorySets <- function(GAlist,
 createRegulatoryMarkerSets <- function(GAlist, overwrite = FALSE) {
 
  gsets_dir <- normalizePath(GAlist$dirs["gsets"], winslash = "/", mustWork = FALSE)
- message("🧩 Creating SNP-level marker sets for regulatory elements")
+ message("\U0001f9e9 Creating SNP-level marker sets for regulatory elements")
 
  ensr2ensg_file <- file.path(gsets_dir, "ensr2ensg.rds")
  ensg2rsids_file <- file.path(gsets_dir, "ensg2rsids.rds")
  out_file <- file.path(gsets_dir, "ensr2rsids.rds")
 
  if (!file.exists(ensr2ensg_file) || !file.exists(ensg2rsids_file)) {
-  stop("Missing ENSR or ENSG mapping files — run createRegulatorySets() first.")
+  stop("Missing ENSR or ENSG mapping files \u2014 run createRegulatorySets() first.")
  }
 
  if (!overwrite && file.exists(out_file)) {
-  message("✅ ensr2rsids.rds already exists — skipping.")
+  message("\u2705 ensr2rsids.rds already exists \u2014 skipping.")
   return(GAlist)
  }
 
  ensr2ensg <- readRDS(ensr2ensg_file)
  ensg2rsids <- readRDS(ensg2rsids_file)
 
- message("⚙️ Mapping regulatory elements to SNPs")
+ message("\u2699\ufe0f Mapping regulatory elements to SNPs")
  ensr2rsids <- lapply(ensr2ensg, function(x) unique(unlist(ensg2rsids[x])))
  ensr2rsids <- ensr2rsids[!sapply(ensr2rsids, is.null)]
  saveRDS(ensr2rsids, out_file)
 
- message("✅ Saved regulatory SNP-level sets: ", basename(out_file))
+ message("\u2705 Saved regulatory SNP-level sets: ", basename(out_file))
  GAlist$sets_metadata$modules <-
   unique(c(GAlist$sets_metadata$modules, "regulatory_marker"))
  GAlist
 }
-
-
-#' @export
-#'
-#' @title Build legacy GACT annotation sets
-#'
-#' @description Reads local annotation resources and writes legacy gene, interaction, drug and marker mappings.
-#'
-#' @param GAlist GACT database list containing directory paths, study metadata and mappings.
-#' @param what Character vector enabling the additional regulatory, diseases or atc branches. Core Ensembl, gene and interaction preparation runs regardless of this value.
-#' @param upstream,downstream Gene-boundary extensions in kilobases for marker mapping.
-#' @param min_combined_score Minimum STRING/STITCH combined interaction score.
-#' @param min_interactions Minimum interaction-set size used by the legacy preparation.
-#'
-#' @details This is the legacy monolithic builder, with hard-coded resource filenames and build assumptions. Prefer createSetsDB() for current modular preparation. Existing output files can be overwritten; resources must already be available locally.
-#'
-#' @return Updated GAlist, with mapping and set RDS files written to its database directories.
-#' @export
-createSetsDB0 <- function(GAlist = NULL, what="ensembl",
-                         upstream=35, downstream=10,
-                         min_combined_score=900, min_interactions=5) {
-
- # default sets (order of execution is important)
-
- GAlist$map <- vector(mode = "list", length = length(GAlist$mapfiles))
- for(i in 1:length(GAlist$mapfiles)) {
-  #GAlist$map[[i]] <- readRDS(file.path(GAlist$dirs["gsets"],GAlist$mapfiles[i]))
-  GAlist$map[[i]] <- readRDS(GAlist$mapfiles[i])
- }
- names(GAlist$map) <- names(GAlist$mapfiles)
- GAlist$map <- GAlist$map[c("eg2ensg", "ensg2eg", "ensg2sym", "ensp2ensg")]
-
-
- # Ensembl genes, proteins, transcripts
- #file <- file.path(GAlist$dirs["gsets"],"GRCh38.109.entrez.tsv.gz")
- file <- file.path(GAlist$dirs["ensembl"],"GRCh38.109.entrez.tsv.gz")
- ensembl <- fread(file, data.table=FALSE)
- ensembl <- ensembl[!ensembl$protein_stable_id=="-",]
-
- GAlist$map$eg2ensg <- split( ensembl$gene_stable_id, f=as.factor(ensembl$xref) )
- GAlist$map$eg2ensp <- split( ensembl$protein_stable_id, f=as.factor(ensembl$xref) )
- GAlist$map$eg2enst <- split( ensembl$transcript_stable_id, f=as.factor(ensembl$xref) )
-
- GAlist$map$ensp2eg <- split( ensembl$xref, f=as.factor(ensembl$protein_stable_id) )
- GAlist$map$ensp2ensg <- split( ensembl$gene_stable_id, f=as.factor(ensembl$protein_stable_id) )
- GAlist$map$ensp2enst <- split( ensembl$transcript_stable_id, f=as.factor(ensembl$protein_stable_id) )
-
- GAlist$map$ensg2eg <- split( ensembl$xref, f=as.factor(ensembl$gene_stable_id) )
- GAlist$map$ensg2ensp <- split( ensembl$protein_stable_id, f=as.factor(ensembl$gene_stable_id) )
- GAlist$map$ensg2enst <- split( ensembl$transcript_stable_id, f=as.factor(ensembl$gene_stable_id) )
-
- saveRDS(GAlist$map$eg2ensg, file = file.path(GAlist$dirs["gsets"], "eg2ensg.rds"))
- saveRDS(GAlist$map$eg2ensp, file = file.path(GAlist$dirs["gsets"], "eg2ensp.rds"))
- saveRDS(GAlist$map$eg2enst, file = file.path(GAlist$dirs["gsets"], "eg2enst.rds"))
-
- saveRDS(GAlist$map$ensg2eg, file = file.path(GAlist$dirs["gsets"], "ensg2eg.rds"))
- saveRDS(GAlist$map$ensg2ensp, file = file.path(GAlist$dirs["gsets"], "ensg2ensp.rds"))
- saveRDS(GAlist$map$ensg2enst, file = file.path(GAlist$dirs["gsets"], "ensg2enst.rds"))
-
- saveRDS(GAlist$map$ensp2eg, file = file.path(GAlist$dirs["gsets"], "ensp2eg.rds"))
- saveRDS(GAlist$map$ensp2ensg, file = file.path(GAlist$dirs["gsets"], "ensp2ensg.rds"))
- saveRDS(GAlist$map$ensp2enst, file = file.path(GAlist$dirs["gsets"], "ensp2enst.rds"))
-
- # Gene marker sets
- # Specify parameters
- #upstream <- 35
- #downstream <- 10
-
- markers <- fread(file.path(GAlist$dirs["marker"],"markers.txt.gz"),
-                  data.table=FALSE)
-
-
- upstream <- upstream*1000
- downstream <- downstream*1000
-
- #filesGRC <-  c(file.path(GAlist$dirs["gsets"],"Homo_sapiens.GRCh37.87.gtf.gz"),
- #               file.path(GAlist$dirs["gsets"],"Homo_sapiens.GRCh38.109.gtf.gz"))
- filesGRC <-  c(file.path(GAlist$dirs["ensembl"],"Homo_sapiens.GRCh37.87.gtf.gz"),
-                file.path(GAlist$dirs["ensembl"],"Homo_sapiens.GRCh38.109.gtf.gz"))
- setsfilesGRC <-  c(file.path(GAlist$dirs["gsets"],"GRCh37.ensg2rsids.rds"),
-                    file.path(GAlist$dirs["gsets"],"GRCh38.ensg2rsids.rds"))
-
- for (j in seq_along(filesGRC)) {
-  df <- fread(filesGRC[j], data.table=FALSE,skip=1, header=FALSE)
-  colnames(df) <- c("chr","source","type","start","end","score","strand","phase","attributes")
-  df <- df[df$type=="gene" & df$source=="ensembl_havana",]
-  att <- strsplit(df$attributes, ";")
-  att <- lapply(att, function(x){gsub("\"","",x)})
-  gene_id <- sapply(att, function(x){ x[grep("gene_id",x)]})
-  df$gene_id <- gsub("gene_id ","",gene_id)
-  df <- df[,c("gene_id","chr","source", "type", "start", "end","strand")]
-  df <- df[!df$chr=="X",]
-  df <- df[!df$chr=="Y",]
-  df <- df[as.character(df$chr)%in%as.character(1:22),]
-  df$chr <- as.integer(df$chr)
-
-  ensg2rsids <- vector("list", nrow(df))
-  ensg2cpra <- vector("list", nrow(df))
-
-  start <- df$start-upstream
-  start[start<1] <- 1
-  end <- df$end+downstream
-  maxpos <- max(markers$pos,end)
-  pos <- 1:maxpos
-  ensg2rsids <- vector("list", nrow(df))
-  for (chr in 1:22) {
-   message(paste("Processing chr:",chr))
-   rsids <- rep(NA, maxpos)
-   rsids[as.integer(markers[markers$chr==chr,"pos"])] <- markers[markers$chr==chr,"rsids"]
-   for (i in 1:nrow(df)) {
-    if(df$chr[i]==chr) {
-     grsids <- rsids[start[i]:end[i]]
-     ensg2rsids[[i]] <- grsids[!is.na(grsids)]
-    }
-   }
-  }
-  names(ensg2rsids) <- df$gene_id
-  empty <- sapply(ensg2rsids, function(x){ identical(x, character(0))})
-  ensg2rsids <- ensg2rsids[!empty]
-  saveRDS(ensg2rsids, file = setsfilesGRC[j])
- }
-
- ensg2rsids <- readRDS(file = file.path(GAlist$dirs["gsets"], "ensg2rsids.rds"))
- sets <- mapSetsDB(sets=ensg2rsids, featureID=markers$rsids, index=TRUE)
- chr <- sapply(sets, function(x) {unique(markers$chr[x])})
- start <- sapply(sets, function(x) {min(markers$pos[x])})
- stop <- sapply(sets, function(x) {max(markers$pos[x])})
- df <- data.frame(EnsemblID=names(sets),chr=chr,start=start,stop=stop)
- df$length <- df$stop-df$start
- saveRDS(df, file = file.path(GAlist$dirs["gsets"], "genesplus_annotation.rds"))
-
- ensg2rsids <- readRDS(file = file.path(GAlist$dirs["gsets"], "GRCh37.ensg2rsids.rds"))
- sets <- mapSetsDB(sets=ensg2rsids, featureID=markers$rsids, index=TRUE)
- chr <- sapply(sets, function(x) {unique(markers$chr[x])})
- start <- sapply(sets, function(x) {min(markers$pos[x])})
- stop <- sapply(sets, function(x) {max(markers$pos[x])})
- df <- data.frame(EnsemblID=names(sets),chr=chr,start=start,stop=stop)
- df$length <- df$stop-df$start
- saveRDS(df, file = file.path(GAlist$dirs["gsets"], "GRCh37_genesplus_annotation.rds"))
-
- ensg2rsids <- readRDS(file = file.path(GAlist$dirs["gsets"], "GRCh38.ensg2rsids.rds"))
- sets <- mapSetsDB(sets=ensg2rsids, featureID=markers$rsids, index=TRUE)
- chr <- sapply(sets, function(x) {unique(markers$chr[x])})
- start <- sapply(sets, function(x) {min(markers$pos[x])})
- stop <- sapply(sets, function(x) {max(markers$pos[x])})
- df <- data.frame(EnsemblID=names(sets),chr=chr,start=start,stop=stop)
- df$length <- df$stop-df$start
- saveRDS(df, file = file.path(GAlist$dirs["gsets"], "GRCh38_genesplus_annotation.rds"))
-
-
- # GWAS catalog
- #dbdir <- file.path(GAlist$dbdir, "gwas")
- dbdir <- file.path(GAlist$dbdir, "gwascatalog")
- gwasfile <- file.path(dbdir, "gwas-catalog-associations_ontology-annotated.tsv")
- gwas <- fread(gwasfile, data.table=FALSE, quote="")
- sets <- split(gwas$SNPS,f=gwas$MAPPED_TRAIT)
- saveRDS(sets, file = file.path(GAlist$dirs["gsets"], "gwas2rsids.rds"))
-
-
- # Pubmed to genes
- file <- file.path(GAlist$dirs["gsets"],"gene2pubmed.gz")
- pubmed <- fread(file, data.table = FALSE)
- pubmed <- pubmed[pubmed[,1]%in%9606,-1]
- eg2pmid <- split(pubmed$PubMed_ID,f=as.factor(pubmed$GeneID))
- pmid2eg <- split(pubmed$GeneID,f=as.factor(pubmed$PubMed_ID))
- saveRDS(eg2pmid,file=file.path(GAlist$dirs["gsets"],"eg2pmid.rds"))
- saveRDS(pmid2eg,file=file.path(GAlist$dirs["gsets"],"pmid2eg.rds"))
-
- #String
- file <- file.path(GAlist$dirs["string"],"9606.protein.links.v12.0.txt.gz")
- #file <- file.path(GAlist$dirs["gsets"],"9606.protein.links.v12.0.txt.gz")
- string <- fread(file, data.table=FALSE)
- string$protein1 <- gsub("9606.","",string$protein1)
- string$protein2 <- gsub("9606.","",string$protein2)
- string  <- string[string$combined_score>=min_combined_score,]
- string <- string[string$protein2%in%names(GAlist$map$ensp2ensg),]
- string <- split( string$protein2,f=as.factor(string$protein1))
- sets <- string[sapply(string ,length)>=min_interactions]
- sets <- lapply(sets,function(x){na.omit(unlist(GAlist$map$ensp2ensg[x]))})
- saveRDS(sets,file=file.path(GAlist$dirs["gsets"],"string2ensg.rds"))
-
- #Stitch
- file <- file.path(GAlist$dirs["stitch"],"9606.protein_chemical.links.v5.0.tsv.gz")
- #file <- file.path(GAlist$dirs["gsets"],"9606.protein_chemical.links.v5.0.tsv.gz")
- stitch <- fread(file, data.table=FALSE)
- stitch$protein <- gsub("9606.","",stitch$protein)
- stitch <- stitch[stitch$protein%in%names(GAlist$map$ensp2ensg),]
- stitch  <- stitch[stitch$combined_score>=min_combined_score,]
- stitch <- split( stitch$protein,f=as.factor(stitch$chemical))
- sets  <- stitch[sapply(stitch ,length)>=min_interactions]
- sets <- lapply(sets,function(x){na.omit(unlist(GAlist$map$ensp2ensg[x]))})
- saveRDS(sets,file=file.path(GAlist$dirs["gsets"],"stitch2ensg.rds"))
-
- # Reactome
- file <- file.path(GAlist$dirs["reactome"],"Ensembl2Reactome.txt")
- #file <- file.path(GAlist$dirs["gsets"],"Ensembl2Reactome.txt")
- if(file.exists(file)) {
-  reactome <- fread(file, data.table=FALSE, header=FALSE)
-  isHSA <- grep("R-HSA",reactome[,2])
-  reactome <- reactome[isHSA,]
-  reac2ensg <- split(reactome[,1],f=reactome[,2])
-  ensg2reac <- split(reactome[,2],f=reactome[,1])
-  GAlist$map$reac2ensg <- reac2ensg
-  GAlist$map$ensg2reac <- ensg2reac
-  saveRDS(reac2ensg,file=file.path(GAlist$dirs["gsets"],"reactome2ensg.rds"))
-  saveRDS(ensg2reac,file=file.path(GAlist$dirs["gsets"],"ensg2reactome.rds"))
- }
- file  <- file.path(GAlist$dirs["reactome"],"ReactomePathways.txt")
- #file  <- file.path(GAlist$dirs["gsets"],"ReactomePathways.txt")
- if(file.exists(file)) {
-  pathway <- fread(file, data.table=FALSE, header=FALSE)
-  isHSA <- grep("R-HSA",pathway[,1])
-  pathway <- pathway[isHSA,]
-  reac2names <- pathway[,2]
-  names(reac2names) <- pathway[,1]
-  GAlist$map$reac2names <- reac2names
-  saveRDS(reac2names,file=file.path(GAlist$dirs["gsets"],"reactome2names.rds"))
- }
-
- # Regulatory elements
- if("regulatory"%in%what) {
-
-  build <- "GRCh37"
-  #if(build=="GRCh37") file <- file.path(GAlist$dirs["gsets"],"GRCh37.Regulatory_Build.regulatory_features.gff.gz")
-  #if(build=="GRCh38") file <- file.path(GAlist$dirs["gsets"],"GRCh38.Regulatory_Build.regulatory_features.gff.gz")
-  if(build=="GRCh37") file <- file.path(GAlist$dirs["ensembl"],"GRCh37.Regulatory_Build.regulatory_features.gff.gz")
-  if(build=="GRCh38") file <- file.path(GAlist$dirs["ensembl"],"GRCh38.Regulatory_Build.regulatory_features.gff.gz")
-  df <- fread(file, data.table=FALSE)
-  colnames(df) <- c("chr","source","type","start","end","score","strand","phase","attributes")
-  df <- df[df$chr%in%as.character(1:22),]
-  df$chr <- as.integer(df$chr)
-  df <- df[!is.na(df$chr),]
-  att <- strsplit(df$attributes, ";")
-  att <- lapply(att, function(x){gsub("\"","",x)})
-  att <- sapply(att, function(x){ x[grep("ID=",x)]})
-  att <- strsplit(att, ":")
-  df$reg_id <- sapply(att, function(x){x[2]})
-  rownames(df) <- df$reg_id
-  saveRDS(df[,c("reg_id", "type", "chr", "start", "end")],
-          file = file.path(GAlist$dirs["gsets"],"regulatory_annotation.rds"))
-  #file = file.path(GAlist$dirs["gsets"], paste0(build,"_regulatory_annotation.rds")))
-
-  reg2ensr <- split(df$reg_id, f=as.factor(df$type))
-  saveRDS(reg2ensr, file = file.path(GAlist$dirs["gsets"], "reg2ensr.rds"))
-  #saveRDS(reg2ensr, file = file.path(GAlist$dirs["gsets"], paste0(build,"_reg2ensr.rds")))
-
-  #markers <- fread(GAlist$markerfiles, data.table=FALSE)
-  # this is currently build GRC37
-  markers <- fread(file.path(GAlist$dirs["marker"],"markers.txt.gz"),
-                   data.table=FALSE)
-  start <- df$start
-  start[start<1] <- 1
-  end <- df$end
-  maxpos <- max(markers$pos,end)
-  pos <- 1:maxpos
-  ensr2rsids <- vector("list", nrow(df))
-  for (chr in 1:22) {
-   message(paste("Processing chr:",chr))
-   rsids <- rep(NA, maxpos)
-   rsids[as.integer(markers[markers$chr==chr,"pos"])] <- markers[markers$chr==chr,"rsids"]
-   for (i in 1:nrow(df)) {
-    if(df$chr[i]==chr) {
-     grsids <- rsids[start[i]:end[i]]
-     ensr2rsids[[i]] <- grsids[!is.na(grsids)]
-    }
-   }
-  }
-  names(ensr2rsids) <- df$reg_id
-  empty <- sapply(ensr2rsids, function(x){ identical(x, character(0))})
-  ensr2rsids <- ensr2rsids[!empty]
-  saveRDS(ensr2rsids, file = file.path(GAlist$dirs["gsets"], "ensr2rsids.rds"))
-
-  reg2rsids <- sapply(reg2ensr, function(x){unique(unlist(ensr2rsids[x]))})
-  saveRDS(reg2rsids, file = file.path(GAlist$dirs["gsets"], "reg2rsids.rds"))
-
-  ensg2rsids <- readRDS(file.path(GAlist$dirs["gsets"], "ensg2rsids.rds"))
-  ensr2rsids <- readRDS(file.path(GAlist$dirs["gsets"], "ensr2rsids.rds"))
-
-  # Create a data frame from ensr2rsids
-  nsets <- sapply(ensr2rsids, length)
-  ensr <- rep(names(ensr2rsids), times = nsets)
-  rsids <- unlist(ensr2rsids, use.names = FALSE)
-  ensr_df <- data.frame(rsids, ensr)
-
-  # Create a data frame from ensg2rsids
-  nsets <- sapply(ensg2rsids, length)
-  ensg <- rep(names(ensg2rsids), times = nsets)
-  rsids <- unlist(ensg2rsids, use.names = FALSE)
-  ensg_df <- data.frame(rsids, ensg)
-
-  # Merge the data frames on rsids
-  merged_df <- merge(ensr_df, ensg_df, by = "rsids")
-
-  # Create the final list structure for ensr2ensg
-  ensr2ensg <- split(merged_df$ensr, merged_df$ensg)
-  ensr2ensg <- lapply(ensr2ensg, unique)
-  empty <- sapply(ensr2ensg, function(x){ identical(x, character(0))})
-  ensr2ensg <- ensr2ensg[!empty]
-  saveRDS(ensr2ensg, file = file.path(GAlist$dirs["gsets"], "ensr2ensg.rds"))
-
-  # Create the final list structure for ensg2ensr
-  ensg2ensr <- split(merged_df$ensg, merged_df$ensr)
-  ensg2ensr <- lapply(ensg2ensr, unique)
-  empty <- sapply(ensg2ensr, function(x){ identical(x, character(0))})
-  ensg2ensr <- ensg2ensr[!empty]
-  saveRDS(ensg2ensr, file = file.path(GAlist$dirs["gsets"], "ensg2ensr.rds"))
- }
-
- # Drug databases
- drugdb <- fread(file.path(GAlist$dirs["drugdb"], "interactions.tsv"),
-                 quote = "\"", data.table = FALSE)
- #hgnc <- fread("https://ftp.ebi.ac.uk/pub/databases/genenames/hgnc/tsv/hgnc_complete_set.txt", data.table=FALSE)
- hgnc <- fread("https://ftp.ebi.ac.uk/pub/databases/genenames/out_of_date_hgnc/tsv/hgnc_complete_set.txt", data.table=FALSE)
- hgnc2ensg <- hgnc$ensembl_gene_id
- names(hgnc2ensg) <- tolower(hgnc$hgnc_id)
- drug2hgnc <- split( drugdb$gene_concept_id, f=as.factor(drugdb$drug_name) )
- drug2ensg <- lapply(drug2hgnc,function(x){unique(na.omit(hgnc2ensg[x]))})
- str(drug2ensg)
- length(drug2ensg)
- drug2ensg <- drug2ensg[sapply(drug2ensg,length)>0]
- length(drug2ensg)
- saveRDS(drug2ensg,file=file.path(GAlist$dirs["gsets"],"drug2ensg.rds"))
-
- # Add atc codes
- #GAlist <- downloadDB(GAlist=GAlist, what="atc")
- # Add drug target data frame with ATC information to GAlist
- drug2ensg <- readRDS(file=file.path(GAlist$dirs["gsets"],"drug2ensg.rds"))
- #drug2ensg <- getSetsDB(GAlist = GAlist, feature = "DrugGenes")
- nreps <- sapply(drug2ensg,length)
- drugs <- rep(names(drug2ensg), times=nreps)
- ensg <- unlist(drug2ensg)
- ensg2drug <- split(drugs, f=as.factor(ensg))
- df <- data.frame(Drug=drugs, Target=ensg)
- df$ATC <- rep("Unknown",nrow(df))
- atc <- readRDS(file.path(GAlist$dirs["drugdb"],"atc.rds"))
- #has_atc <- match(tolower(df$Drug),tolower(GAlist$atc$name))
- #df$ATC[!is.na(has_atc)] <- as.character(GAlist$atc$code[has_atc[!is.na(has_atc)]])
- has_atc <- match(tolower(df$Drug),tolower(atc$name))
- df$ATC[!is.na(has_atc)] <- as.character(atc$code[has_atc[!is.na(has_atc)]])
- targets <- df
- saveRDS(targets, file=file.path(GAlist$dirs["gsets"],"targets.rds"))
-
- #GAlist$targets <- df
- #target <- GAlist$targets
- targets <- readRDS(file=file.path(GAlist$dirs["gsets"],"targets.rds"))
- targets <- targets[!duplicated(targets$Drug),]
- drug2atc <- targets$ATC
- names(drug2atc) <- targets$Drug
- saveRDS(drug2atc, file=file.path(GAlist$dirs["gsets"],"drug2atc.rds"))
- #GAlist$drug2atc <- drug2atc
-
- saveRDS(GAlist$map, file=file.path(GAlist$dirs["gsets"],"map.rds"))
-
- if("diseases"%in%what) {
-  ensp <- names(GAlist$map$ensp2ensg)
-  filenames <- c("human_disease_textmining_full.tsv.gz",
-                 "human_disease_textmining_filtered.tsv.gz",
-                 "human_disease_knowledge_full.tsv.gz",
-                 "human_disease_knowledge_filtered.tsv.gz",
-                 "human_disease_experiments_full.tsv.gz",
-                 "human_disease_experiments_filtered.tsv.gz",
-                 "human_disease_integrated_full.tsv.gz")
-  for (file in filenames) {
-   df <- fread(file.path(GAlist$dirs["gsets"],file), data.table=FALSE)
-   df <- df[df[,1]%in%ensp,]
-   disease2ensp <- split(df[,1],f=as.factor(as.character(df[,4])))
-   sets <- mapSetsDB(disease2ensp,featureID=ensp,index=TRUE)
-   disease2ensg <- lapply(sets,function(x) {unique(unlist(GAlist$map$ensp2ensg[x]))})
-   ensg <- unlist(disease2ensg)
-   disease <- rep(names(disease2ensg),times=sapply(disease2ensg,length))
-   ensg2disease <- split(disease,f=as.factor(ensg))
-   saveRDS(disease2ensp, file = file.path(GAlist$dirs["gsets"], paste0("disease2ensp_",gsub(".tsv.gz",".rds",file))))
-   saveRDS(disease2ensg, file = file.path(GAlist$dirs["gsets"], paste0("disease2ensg_",gsub(".tsv.gz",".rds",file))))
-   saveRDS(ensg2disease, file = file.path(GAlist$dirs["gsets"], paste0("ensg2disease_",gsub(".tsv.gz",".rds",file))))
-  }
-  return(GAlist)
- }
-
- if("atc"%in%what) {
-  targets <- readRDS(file=file.path(GAlist$dirs["gsets"],"targets.rds"))
-  targets <- targets[!duplicated(targets$Drug),]
-  drug2atc <- targets$ATC
-  names(drug2atc) <- targets$Drug
-  #GAlist$drug2atc <- drug2atc
-  drug2atc <- drug2atc[!drug2atc=="Unknown"]
-  atcL1 <- substr(drug2atc, 1,1)
-  atcL2 <- substr(drug2atc, 1,3)
-  atcL3 <- substr(drug2atc, 1,4)
-  atcL4 <- substr(drug2atc, 1,5)
-  atcSets1 <- split(names(atcL1),f=atcL1)
-  atcSets2 <- split(names(atcL2),f=atcL2)
-  atcSets3 <- split(names(atcL3),f=atcL3)
-  atcSets4 <- split(names(atcL4),f=atcL4)
-  saveRDS(atcSets1, file = file.path(GAlist$dirs["gsets"], "atcSets1.rds"))
-  saveRDS(atcSets2, file = file.path(GAlist$dirs["gsets"], "atcSets2.rds"))
-  saveRDS(atcSets3, file = file.path(GAlist$dirs["gsets"], "atcSets3.rds"))
-  saveRDS(atcSets4, file = file.path(GAlist$dirs["gsets"], "atcSets4.rds"))
-  return(GAlist)
- }
-
-
- return(GAlist)
-}
-
-
-#' @export
-#'
-#' @title Build legacy marker sets from gene mappings
-#'
-#' @description Expands selected local feature-to-gene mappings through the existing ensg2rsids mapping.
-#'
-#' @param GAlist GACT database list containing directory paths, study metadata and mappings.
-#' @param what Character vector selecting GO, reactome, string, stitch or drug mappings. NULL selects no mapping branch.
-#' @param upstream,downstream,min_combined_score,min_interactions Legacy compatibility arguments, currently unused; the existing gene-to-marker mapping determines membership.
-#'
-#' @details Prefer createMarkerSetsDB() for current preparation. Existing selected outputs can be overwritten.
-#'
-#' @return GAlist; selected marker-set RDS files are written to its gsets directory.
-#' @export
-createMarkerSetsDB0 <- function(GAlist = NULL, what=NULL,
-                               upstream=35, downstream=10,
-                               min_combined_score=900, min_interactions=5) {
-
- ensg2rsids <- readRDS(file=file.path(GAlist$dirs["gsets"],"ensg2rsids.rds"))
-
- if("GO"%in%what) {
-  fset <- readRDS(file=file.path(GAlist$dirs["gsets"],"go.rds"))
-  fset <- mapSetsDB(fset,featureID=names(ensg2rsids))
-  sets <- lapply(fset, function(x){unique(unlist(ensg2rsids[x]))})
-  sets <- sets[!sapply(sets, is.null)]
-  saveRDS(sets, file = file.path(GAlist$dirs["gsets"], "go2rsids.rds"))
- }
-
- if("reactome"%in%what) {
-  fset <- readRDS(file=file.path(GAlist$dirs["gsets"],"reactome2ensg.rds"))
-  fset <- mapSetsDB(fset,featureID=names(ensg2rsids))
-  sets <- lapply(fset, function(x){unique(unlist(ensg2rsids[x]))})
-  sets <- sets[!sapply(sets, is.null)]
-  saveRDS(sets, file = file.path(GAlist$dirs["gsets"], "reactome2rsids.rds"))
- }
-
- if("string"%in%what) {
-  fset <- readRDS(file=file.path(GAlist$dirs["gsets"],"string2ensg.rds"))
-  fset <- mapSetsDB(fset,featureID=names(ensg2rsids))
-  sets <- lapply(fset, function(x){unique(unlist(ensg2rsids[x]))})
-  sets <- sets[!sapply(sets, is.null)]
-  saveRDS(sets, file = file.path(GAlist$dirs["gsets"], "string2rsids.rds"))
- }
-
- if("stitch"%in%what) {
-  fset <- readRDS(file=file.path(GAlist$dirs["gsets"],"stitch2ensg.rds"))
-  fset <- mapSetsDB(fset,featureID=names(ensg2rsids))
-  sets <- lapply(fset, function(x){unique(unlist(ensg2rsids[x]))})
-  sets <- sets[!sapply(sets, is.null)]
-  saveRDS(sets, file = file.path(GAlist$dirs["gsets"], "stitch2rsids.rds"))
- }
-
- if("drug"%in%what) {
-
-  drug2ensg <- readRDS(file=file.path(GAlist$dirs["gsets"],"drug2ensg.rds"))
-  string2ensg <- readRDS(file=file.path(GAlist$dirs["gsets"],"string2ensg.rds"))
-  drug2ensp <- lapply(drug2ensg,function(x){na.omit(unlist(GAlist$map$ensg2ensp[x]))})
-  drug2string2ensg <- lapply(drug2ensp,function(x){na.omit(unlist(string2ensg[x]))})
-  drug2string2ensg <- lapply(drug2string2ensg, function(x){unique(x)})
-  for(i in 1:length(drug2string2ensg)) {
-   drug2string2ensg[[i]] <- unique(c(drug2ensg[[i]], drug2string2ensg[[i]]))
-  }
-  saveRDS(drug2string2ensg,file=file.path(GAlist$dirs["gsets"],"drug2string2ensg.rds"))
-
-  ensg2rsids <- readRDS(file.path(GAlist$dirs["gsets"], "ensg2rsids.rds"))
-
-  drug2rsids <- lapply(drug2ensg,function(x){unique(unlist(ensg2rsids[x]))})
-  drug2rsids <- drug2rsids[!sapply(drug2rsids,is.null)]
-  saveRDS(drug2rsids,file=file.path(GAlist$dirs["gsets"],"drug2rsids.rds"))
-
-  drug2string2rsids <- lapply(drug2string2ensg,function(x){unique(unlist(ensg2rsids[x]))})
-  drug2string2rsids <- drug2string2rsids[!sapply(drug2string2rsids,is.null)]
-  saveRDS(drug2string2rsids,file=file.path(GAlist$dirs["gsets"],"drug2string2rsids.rds"))
- }
-
- return(GAlist)
-}
-

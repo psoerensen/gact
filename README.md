@@ -20,6 +20,8 @@ database.
 
 [Documentation website](https://psoerensen.github.io/gact/) · [Getting
 started](https://psoerensen.github.io/gact/guide/getting-started.html) ·
+[Data
+inventories](https://psoerensen.github.io/gact/guide/inventory.html) ·
 [Tutorials](https://psoerensen.github.io/gact/guide/tutorials.html) ·
 [Function
 reference](https://psoerensen.github.io/gact/guide/reference.html) · [AI
@@ -39,6 +41,14 @@ options(repos = c(
 remotes::install_github("psoerensen/gact")
 ```
 
-Set up or open a GRCh38 database for new work. The database and optional
-analysis packages are installed separately. [Getting
-started](https://psoerensen.github.io/gact/guide/getting-started.html)
+Use GRCh38 for new work. Open an existing GenomeDK descriptor, install
+prepared resources locally, or build a database from source. With a
+matching recipe and a loaded `GAlist`, import a study in one call.
+
+``` r
+GAlist <- gact::ingestGWAS(GAlist, "GCST90274421")
+```
+
+Check `GAlist$ingest_report` for the status and quality-control counts.
+[Installation and recipe
+routes](https://psoerensen.github.io/gact/guide/getting-started.html)

@@ -14,3 +14,8 @@ ldscore_fixture <- function(build = "GRCh38") {
   list(root = root, prefix = prefix, ga = list(metadata = list(build = build),
     dirs = c(marker = root), rsids = markers$rsids[5:1]))
 }
+skip_without_cm_ld <- function(annotation = FALSE) {
+  arguments <- names(formals(gbase::gprep))
+  required <- c("window_cm", if (annotation) c("annotation", "powers", "corrected"))
+  testthat::skip_if_not(all(required %in% arguments), "gbase lacks genetic-distance LD support")
+}

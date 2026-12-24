@@ -1,9 +1,7 @@
 # gact AI assistant maintenance
 
-The assistant follows the portable-prompt pattern in the public
-[gsuite assistant](https://psoerensen.github.io/gtools/help.html).
-`instructions.txt` is the single maintained instruction source. `build.py`
-defines four short task starters plus a bug-report/feature-request starter and generates the root `help.html` with
+`instructions.txt` is the maintained instruction source. `build.py` defines
+six task starters and generates the root `help.html` with
 complete ChatGPT prefill links and a readable prompt. `launch.js` copies the
 same embedded instructions plus the selected task, with a manual fallback.
 The page works without JavaScript through links, download and manual copying.
@@ -24,13 +22,11 @@ Keep the README.Rmd introduction and generated README.md entry in sync.
 Review public documentation links when capabilities change; linked tutorials
 do not establish scientific validation or current release availability.
 
-The analysis guidance uses gact data/annotations with the owning gsuite analysis
-packages. Request preparation shares the same instructions and conversation,
-and links to the existing gtools support service guidance rather than adding a
-submission backend. Check that guidance for current hosting availability; drafting
-never submits requests or launches development.
+The analysis guidance uses gact data and annotations and identifies individual
+R packages where they are needed. The assistant prepares a reviewable draft
+and links to the gact issue tracker.
 
-Checks cover generated-page drift, all five complete launch payloads, local
+Checks cover generated-page drift, all six complete launch payloads, local
 documentation links, copy actions and denied-clipboard fallback. They do not
 validate model responses, scientific methods, provider sign-in or live prefill
 delivery. Long URL prefills may be interrupted by providers or browsers; the

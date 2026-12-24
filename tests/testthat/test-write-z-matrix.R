@@ -110,7 +110,7 @@ test_that("one Z allele matches all ancestry panels with different marker covera
     a2 <- ifelse(panel$rsids %in% swapped, panel$ea, panel$nea)
     writeLines(paste(panel$chr, panel$rsids, 0, panel$pos, a1, a2), bim)
     gl <- gbase::gprep(study = name, bedfiles = bed, bimfiles = bim, famfiles = fam)
-    gbase::gprep(gl, task = "sparseld", max_distance_variants = 3L, progress = FALSE)
+    gbase::gprep(gl, task = "sparseld", max_distance_variants = 3L)
   }
   panels <- list(EUR = make_panel("g1000_eur.subset.aligned", c(1, 2, 3)),
     EAS = make_panel("g1000_eas.subset.aligned", c(2, 3, 4, 5)),

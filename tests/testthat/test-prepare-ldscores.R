@@ -13,20 +13,25 @@ test_that("legacy GRCh37 tables remain readable and GRCh38 requires provenance",
 
 
 test_that("selection uses only the requested BED rows and is order independent", {
+  skip_without_cm_ld()
   x <- ldscore_fixture()
   on.exit(unlink(x$root, recursive = TRUE))
   unlink(file.path(x$root, "markers.txt.gz"))
-  calls <- 0L
   prep <- gbase::gprep
-  testthat::local_mocked_bindings(gprep = function(...) {
-    calls <<- calls + 1L
-    prep(...)
-  }, .package = "gbase")
+  tracker <- new.env(parent = environment(prep))
+  tracker$calls <- 0L
+  counted <- prep
+  original <- body(prep)
+  environment(counted) <- tracker
+  body(counted) <- bquote({ calls <<- calls + 1L; .(original) })
+  mapped <- all(c("gprep_mapped", "open_mapped_Glist") %in% getNamespaceExports("gbase"))
+  calls_per_fit <- if (mapped) 1L else 2L
+  testthat::local_mocked_bindings(gprep = counted, .package = "gbase")
   full <- prepareLD(x$ga, progress = FALSE)
-  expect_identical(calls, 1L)
+  expect_identical(tracker$calls, calls_per_fit)
   sel <- c("rs4", "rs1", "rs2")
   sub <- prepareLD(full, rsids = sel, r2 = 0.00001, progress = FALSE)
-  expect_identical(calls, 2L)
+  expect_identical(tracker$calls, 2L * calls_per_fit)
   gl <- readRDS(sub$ldPanels$EUR$descriptor)
   expect_identical(gl$rsidsLD[[1]], c("rs1", "rs2", "rs4"))
   scores <- gact::getLDscores(sub)
@@ -34,7 +39,7 @@ test_that("selection uses only the requested BED rows and is order independent",
   expect_equal(unname(scores["rs1"]), 2)
   expect_false(identical(sub$ldPanels$EUR, full$ldPanels$EUR))
   expect_identical(prepareLD(full, rsids = rev(sel), r2 = 1e-5, progress = FALSE), sub)
-  expect_identical(calls, 2L)
+  expect_identical(tracker$calls, 2L * calls_per_fit)
   expect_length(getLDscores(x$ga, version = "1000G"), 6L)
   expect_error(prepareLD(full, rsids = c("rs1", "unknown"), progress = FALSE), "not found")
   expect_error(prepareLD(full, r2 = -1), "r2")

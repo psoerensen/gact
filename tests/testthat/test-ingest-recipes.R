@@ -151,7 +151,7 @@ test_that("a failed selected import publishes no history and can be retried", {
   jsonlite::write_json(recipe, path, auto_unbox = TRUE, na = "null", digits = NA)
   gact:::.gact_write_recipe_inventory(dirname(path))
   before <- tools::md5sum(x$descriptor)
-  ga <- ingestGWAS(x$ga, basename(path))
+  expect_message(ga <- ingestGWAS(x$ga, basename(path)), "Per-variant n")
   expect_identical(ga$study$id, character())
   failed <- ga$ingest_report
   expect_identical(failed$status, "needs_review")
@@ -270,7 +270,10 @@ test_that("absent and unusable effects occupy missing backbone rows in both mode
     path <- .gact_verified_recipe_path(dirname(x$paths[1L]), recipe$accession, recipe$input_md5)
     jsonlite::write_json(recipe, path, auto_unbox = TRUE, digits = NA)
     .gact_write_recipe_inventory(dirname(path))
-    ga <- ingestGWAS(x$ga, basename(path), storage = mode)
+    expect_message(
+      ga <- ingestGWAS(x$ga, basename(path), storage = mode, warn_coverage_below = 0.5),
+      "Usable Z coverage"
+    )
     expect_identical(ga$ingest_report$status, "imported", info = ga$ingest_report$issues)
     dir <- file.path(ga$dirs[["gstat"]], "matrix")
     expect_equal(readBin(file.path(dir, "z.f64.bin"), "double", 3, endian = "little"),
@@ -386,6 +389,60 @@ test_that("restart restores interrupted publication and honours the live lock", 
   expect_false(file.exists(file.path(gstat, "GWAS2.qc.json")))
   expect_false(dir.exists(lock))
   expect_identical(ingestGWAS(recovered, x$ids[2L])$ingest_report$status, "imported")
+})
+
+test_that("removal preserves matrix bytes, verified recipes and study identities", {
+  x <- ingest_recipe_fixture()
+  on.exit(unlink(x$root, recursive = TRUE))
+  ga <- ingestGWAS(x$ga, x$ids[1L], storage = "full")
+  ga <- ingestGWAS(ga, x$ids[2L], storage = "z")
+  gstat <- ga$dirs[["gstat"]]
+  before <- gact:::.gact_matrix_column(ga, "GWAS2", read = TRUE)
+  recipes <- tools::md5sum(c(x$paths, x$tsv))
+  expect_true(validateDB(x$descriptor, checksums = TRUE)$ok)
+
+  removed <- removeStatDB(ga, "GWAS1", descriptor = x$descriptor)
+  expect_identical(readRDS(x$descriptor), removed)
+  expect_identical(read.csv2(file.path(gstat, "GWAS_information.csv"))$id, "GWAS2")
+  expect_false(any(file.exists(file.path(gstat, c("GWAS1.txt.gz", "GWAS1.qc.json")))))
+  expect_identical(gact:::.gact_matrix_column(removed, "GWAS2", read = TRUE), before)
+  expect_identical(tools::md5sum(names(recipes)), recipes)
+  expect_true(validateDB(removed, checksums = TRUE)$ok)
+  expect_error(removeStatDB(ga, "GWAS2", descriptor = x$descriptor), "current descriptor")
+  empty <- removeStatDB(removed, "GWAS2", descriptor = x$descriptor)
+  expect_length(empty$study$id, 0)
+  expect_equal(file.size(file.path(gstat, "matrix", "z.f64.bin")), 0)
+  replacement <- ingestGWAS(empty, x$ids[1L], storage = "z", descriptor = x$descriptor)
+  expect_identical(replacement$study$id, "GWAS3")
+  expect_true(validateDB(replacement, checksums = TRUE)$ok)
+})
+
+test_that("an interrupted removal recovers study files, matrix and descriptor together", {
+  x <- ingest_recipe_fixture()
+  on.exit(unlink(x$root, recursive = TRUE))
+  ga <- ingestGWAS(x$ga, x$ids)
+  gstat <- ga$dirs[["gstat"]]
+  files <- c(x$descriptor, unname(ga$studyfiles),
+             file.path(gstat, c("GWAS_information.csv", "GWAS1.qc.json")),
+             file.path(gstat, "matrix", c("studies.tsv", "z.f64.bin")))
+  before <- tools::md5sum(files)
+  publish <- .publish_gwas_import_file
+  recover <- .gact_restore_gwas_transaction
+  interrupted <- TRUE
+  local_mocked_bindings(
+    .publish_gwas_import_file = function(from, to, ...) {
+      publish(from, to, ...)
+      if (interrupted && identical(to, x$descriptor)) stop("Interrupted removal")
+    },
+    .gact_restore_gwas_transaction = function(stage) {
+      if (!interrupted) recover(stage)
+    }, .package = "gact"
+  )
+  expect_error(removeStatDB(ga, "GWAS1", x$descriptor), "Interrupted removal")
+  expect_false(validateDB(x$descriptor)$ok)
+  interrupted <- FALSE
+  expect_identical(ingestGWAS(x$descriptor, x$ids)$ingest_report$status, rep("already_imported", 2L))
+  expect_identical(tools::md5sum(files), before)
 })
 
 test_that("Catalog meta-analysis recipes keep ancestry and design across a custom directory handoff", {

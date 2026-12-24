@@ -5,7 +5,7 @@ const vm = require('node:vm');
 (async () => {
   for (const denied of [false, true]) {
     const handlers = [];
-    const tasks = ['ingest', 'annotations', 'analyze', 'extend', 'report-a-bug-or-suggest-a-feature'];
+    const tasks = ['ingest', 'database', 'annotations', 'analyze', 'extend', 'report-a-bug-or-suggest-a-feature'];
     const status = {textContent: ''};
     const portable = {open: false};
     const copied = [];
@@ -30,7 +30,7 @@ const vm = require('node:vm');
         assert.ok(status.textContent.includes('copied'));
       }
     }
-    assert.equal(handlers.length, 5);
+    assert.equal(handlers.length, tasks.length);
   }
-  console.log('All five copy actions and clipboard-denied fallbacks passed.');
+  console.log('All six copy actions and clipboard-denied fallbacks passed.');
 })();

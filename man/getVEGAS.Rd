@@ -22,10 +22,12 @@ A matrix of Z-scores filtered by the provided \code{studyID} (if given) and clea
 This function retrieves VEGAS (Versatile Gene-based Association Study) Z-score data from the GAlist object, allowing optional filtering by \code{studyID} and handling of missing values. The function returns a filtered matrix of Z-scores corresponding to the specified \code{studyID} or all data if no specific study is provided.
 }
 \examples{
+\dontrun{
 # Assuming GAlist is a valid object with the necessary structure
 Z_scores <- getVEGAS(GAlist, studyID = c("study1", "study2"))
 
 # Get all Z-scores and remove rows with NA values
 Z_scores_all <- getVEGAS(GAlist, rm.na = TRUE)
 
+}
 }

@@ -11,17 +11,11 @@
 #'
 #' @details Branches have different database, saved-result and optional-package requirements. App actions may run analyses or query remote services; constructing documentation does not launch an application.
 #'
+#' @import shiny
+#' @importFrom DT %>% DTOutput datatable formatRound formatSignif renderDT
 #' @return A Shiny application object for the selected branch.
 #' @export
  shinyAppsDB <- function(GAlist=NULL, what="DrugDBTables") {
-
-  require(shiny)
-  require(data.table)
-  require(DT)
-  require(ggplot2)
-  require(httr)
-  require(jsonlite)
-  #require(stringr)
 
   if(what=="checkBAYES") {
    ui <- fluidPage(
@@ -1182,15 +1176,7 @@
     # })
 
     # Define the function to translate gene symbols to Ensembl IDs
-    symbol_to_id <- function(symbol) {
-     base_url <- "https://rest.ensembl.org"
-     url <- paste0(base_url, "/lookup/symbol/homo_sapiens/", symbol)
-     response <- GET(url = url, content_type("application/json"))
-     gene <- fromJSON(content(response, "text"), flatten = TRUE)
-     if(!is.null(gene$error)) gene_information <- c(symbol, rep(NA, 6))
-     if(is.null(gene$error)) gene_information <- c(symbol, gene$id, gene$description, gene$biotype, gene$seq_region_name, gene$start, gene$end)
-     return(gene_information)
-    }
+    symbol_to_id <- getGeneDB
 
 
     # Prepare data frame for study information
@@ -1339,15 +1325,15 @@
 
      # Create manhatten plot
      output$manhattenplot <- renderPlot({
-      ggplot(data = stat()[selected_markers,],
-             aes(x = 1:length(selected_markers),
+      ggplot2::ggplot(data = stat()[selected_markers,],
+             ggplot2::aes(x = 1:length(selected_markers),
                  y = -log10(p))) +
-       geom_point(size = 2) +
-       geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "red") +
-       xlab("Markers") +
-       ylab("-log10(p-value)") +
-       ggtitle("Association of Markers with Disease") +
-       theme_minimal()
+       ggplot2::geom_point(size = 2) +
+       ggplot2::geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "red") +
+       ggplot2::xlab("Markers") +
+       ggplot2::ylab("-log10(p-value)") +
+       ggplot2::ggtitle("Association of Markers with Disease") +
+       ggplot2::theme_minimal()
      })
     })
    }
@@ -1573,15 +1559,15 @@
 
      # Create manhatten plot
      output$manhattenplot <- renderPlot({
-      ggplot(data = stat()[selected_markers,],
-             aes(x = 1:length(selected_markers),
+      ggplot2::ggplot(data = stat()[selected_markers,],
+             ggplot2::aes(x = 1:length(selected_markers),
                  y = -log10(p))) +
-       geom_point(size = 2) +
-       geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "red") +
-       xlab("Markers") +
-       ylab("-log10(p-value)") +
-       ggtitle("Association of Markers with Disease") +
-       theme_minimal()
+       ggplot2::geom_point(size = 2) +
+       ggplot2::geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "red") +
+       ggplot2::xlab("Markers") +
+       ggplot2::ylab("-log10(p-value)") +
+       ggplot2::ggtitle("Association of Markers with Disease") +
+       ggplot2::theme_minimal()
      })
 
 

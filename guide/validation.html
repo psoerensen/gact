@@ -19,6 +19,7 @@
 <a href="../index.html">Home</a>
 <a href="../guide/getting-started.html">Getting started</a>
 <a href="../guide/database.html">Database</a>
+<a href="../guide/inventory.html">Inventories</a>
 <a href="../guide/gwas.html">GWAS summary statistics</a>
 <a href="../guide/reference-data.html">Genomic reference data</a>
 <a href="../guide/annotations.html">Biological annotations</a>
@@ -31,35 +32,70 @@
   </header>
 <main id="content" class="shell guide"><article>
 <h1>Performance and validation</h1>
-<p>gact uses small synthetic fixtures for software regression testing. They exercise package loading, descriptor and study transactions, reference builds, allele alignment, liftover, annotations and native matrix formats.</p>
-<table>
+<h2 id="recorded-workloads">Recorded workloads</h2>
+<p>The archived runs used an Intel Core i7-1365U, about 16 GiB RAM and Windows with R 4.4.1. Exact software versions and thread settings are in each report. Peak memory is the resident process working set. Read the scope of each clock before comparing workloads.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Status</th>
-<th>Meaning</th>
+<th>Workflow</th>
+<th>Measured input or scope</th>
+<th style="text-align: right;">Elapsed</th>
+<th style="text-align: right;">Peak resident memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Available</td>
-<td>Implemented in the source or distributed resource named in the guide</td>
+<td>GRCh37 database setup</td>
+<td>2.57 GiB transferred, 3.04 GiB retained</td>
+<td style="text-align: right;">544.20 s</td>
+<td style="text-align: right;">2.68 GiB</td>
 </tr>
 <tr>
-<td>Tested</td>
-<td>Covered by the indicated fixture or recorded comparison</td>
+<td>VEGAS regional gene analysis</td>
+<td>2 traits, 17,862 genes per trait, 503 EUR reference individuals. Inclusive analysis clock</td>
+<td style="text-align: right;">899.94 s</td>
+<td style="text-align: right;">5.88 GiB</td>
 </tr>
 <tr>
-<td>Experimental</td>
-<td>Scope and evidence are limited to the documented workflow</td>
+<td>LDSC for CAD and T2D</td>
+<td>7,221,923 common marker rows. Fit with inputs loaded</td>
+<td style="text-align: right;">9.28 s</td>
+<td style="text-align: right;">3.02 GiB</td>
 </tr>
 <tr>
-<td>Planned</td>
-<td>Described in the development plan</td>
+<td>Bayesian MAGMA-style pathway prioritisation</td>
+<td>17,955 gene scores, 1,324 sets. Single-trait whole call</td>
+<td style="text-align: right;">6.07 s</td>
+<td style="text-align: right;">0.16 GiB</td>
+</tr>
+<tr>
+<td>Bayesian MAGMA-style joint pathway prioritisation</td>
+<td>The same gene and set counts. Two-trait whole call</td>
+<td style="text-align: right;">68.86 s</td>
+<td style="text-align: right;">0.52 GiB</td>
+</tr>
+<tr>
+<td>Regional BayesC</td>
+<td>5,000 simulated people, 37,991 markers. Four regional fits from prepared LD</td>
+<td style="text-align: right;">5.48 s</td>
+<td style="text-align: right;">0.56 GiB</td>
+</tr>
+<tr>
+<td>Total polygenic score application</td>
+<td>2,000 simulated recipients, 50,000 available SNPs, four threads</td>
+<td style="text-align: right;">3.78 s</td>
+<td style="text-align: right;">155.7 MiB</td>
 </tr>
 </tbody>
-</table>
-<p>The <a href="../Document/Benchmark_overview.html">benchmark overview</a> and <a href="../Document/Benchmark_scoring_details.html">scoring details</a> report measured workloads, software versions and reference results. The historical <a href="../benchmarks/README.md">harmonisation comparison</a> retains the R reference and prototype provenance. Use the original build, input snapshot and method settings when interpreting a reported comparison.</p>
-<p>Scientific qualification is specific to the study design, reference panel, method, diagnostics and evaluation scope. A successful import shows that the declared inputs passed the import checks.</p>
+</table></div>
+<p><a href="../Document/Benchmark_overview.html">Phase timings and protocols</a> · <a href="../Document/Benchmark_scoring_details.html">Scoring comparisons</a> · <a href="../benchmarks/results/20261019-direct-cross-products/README.md">Bayesian pathway and PoPS records</a></p>
+<h2 id="validation-evidence">Validation evidence</h2>
+<ul>
+<li>The retained VEGAS and MAGMA gene comparison matched gene IDs and marker counts for all 17,862 genes per trait. Rank correlations were about 0.999 for both traits, with significance differences at some genes. <a href="../Document/Benchmark_overview.html">Gene analysis comparison</a></li>
+<li>A simulated association panel tested 37,991 markers after filtering. The recorded LOCO runs returned an <code>ok</code> status for all markers. <a href="../Document/Glma_linear_and_mixed_models_simulated_data.html#association-results">Simulation and fit scopes</a></li>
+<li>Synthetic package checks exercise schema and allele alignment, descriptor and study transactions, reference builds, native matrix output and annotation membership. The historical R harmonisation reference is available for comparison. <a href="../benchmarks/README.md">Harmonisation comparison</a></li>
+</ul>
+<p>Scientific qualification depends on the study design, reference panel, model, diagnostics and evaluation scope. Each result applies to its stated inputs and software version.</p>
 </article></main>
   <footer class="shell footer">
     <span>gact · Genomic Association of Complex Traits</span>

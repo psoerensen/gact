@@ -1,251 +1,3 @@
-#######################################################################################
-# GACT database functions
-#######################################################################################
-#'
-#' Get summary statistics from the database
-#'
-#' This function retrieves summary statistics from the gact database of GSEA results,
-#' such as marker statistics, gene statistics, protein statistics, etc.
-#'
-#' @param GAlist A list object providing information and infrastructure of the gact database.
-#' @param feature The type of statistics to retrieve from the database, such as "Markers", "Genes", "Proteins", etc.
-#' @param featureID A character vector of specific features to extract from the database. If not specified, all features will be returned.
-#' @param file The file name of the database of GSEA results.
-#' @param studyID The study ID to retrieve the results for. If not specified, results will be returned for all studies.
-#' @param trait The trait to retrieve the results for. If not specified, results will be returned for all traits.
-#' @param threshold A numeric p-value threshold used to filter results.
-#' @param format The format to return the results in, either "list" (default) or "data.frame".
-#' @return A list or data.frame of summary statistics for the specified feature, study ID, and trait.
-#' @examples
-#'
-#' \dontrun{
-#' # load example data
-#' GAlist <- readRDS(file="GAlist.rds")
-#'
-#' # get marker statistics
-#' stat <- getFeatureStat(GAlist = GAlist, feature = "Markers", studyID="GWAS1")
-#'
-#' # get gene statistics
-#' stat <- getFeatureStat(GAlist = GAlist, feature = "Genes")
-#'
-#' # get gene statistics for a specific feature
-#' stat <- getFeatureStat(GAlist = GAlist, feature = "Genes", featureID = "TP53")
-#'
-#' # get gene statistics filtered by a threshold
-#' stat <- getFeatureStat(GAlist = GAlist, feature = "Genes", threshold = 0.05)
-#' }
-
-
-#' @export
-#'
-getFeatureStat <- function(GAlist=NULL, feature=NULL, featureID=NULL,file=NULL,
-                    studyID=NULL, trait=NULL, threshold=0.95,
-                    format="list") {
- features <- c("Markers","Genes","Proteins","GO","Pathways",
-               "ProteinComplexes","ChemicalComplexes","Chromosomes", "VEGAS")
- header <- c("Marker ID","Gene ID","Protein ID","GO ID","Pathway ID",
-             "Protein ID","Chemical ID", "Chromosome ID", "VEGAS")
- names(header) <- features
- if(!feature%in%features) stop(paste("feature:",feature,"not in database"))
-
- # #gseafile <- paste0(GAlist$dirs["gsea"],"ct_gsea",feature,"_gdtdb.rds")
- # gseafile <- GAlist$gseafiles[paste0("ct_gsea",feature,"_gdtdb")]
- # res <- readRDS(gseafile)
- # message(paste("Extract statistics based p-value threshold:",threshold))
- # cls5 <- grep("_0.05", colnames(res$stat))
- # cls95 <- grep("_0.95", colnames(res$stat))
- # cls <- 1:ncol(res$stat)
- # if(threshold==0.05) cls <- cls5
- # if(threshold==0.95) cls <- cls95
- #
- # colnames(res$stat) <- gsub("z_","",colnames(res$stat))
- # colnames(res$p) <- gsub("z_","",colnames(res$p))
- # colnames(res$stat) <- gsub("_0.05","",colnames(res$stat))
- # colnames(res$p) <- gsub("_0.05","",colnames(res$p))
- # colnames(res$stat) <- gsub("_0.95","",colnames(res$stat))
- # colnames(res$p) <- gsub("_0.95","",colnames(res$p))
- # res$p[res$stat==0] <- 1
- # rws <- rep(TRUE,lenth=nrow(res$stat))
- # if(!is.null(featureID)) rws <- rownames(res$stat)%in%featureID
- # if(sum(rws)==0) stop("None of featureIDs found in database")
- # res$stat <- res$stat[rws,cls]
- # res$p <- res$p[rws,cls]
- # if(!is.null(studyID)) {
- #  res$stat <- res$stat[,colnames(res$stat)%in%studyID]
- #  res$p <- res$p[,colnames(res$p)%in%studyID]
- # }
-
- if(format=="data.frame") {
-  res <- as.data.frame(res)
-  if(feature=="Genes") {
-   res <- cbind(rownames(res),GAlist$map[["ensg2sym"]][rownames(res)], res)
-   colnames(res)[1:2] <- c("Ensembl Gene ID","Symbol")
-   ensg2sym_list <- lapply(res[,"Symbol"], function(x){
-    unlist(strsplit(x,split=" "))})
-   gsym <- unlist(ensg2sym_list)
-   rws <- rep(1:nrow(res),times=sapply(ensg2sym_list,length))
-   res <- res[rws,]
-   res[,"Symbol"] <- gsym
-   if(!is.null(featureID)) {
-    select <- tolower(res[,"Ensembl Gene ID"])%in%tolower(featureID) | tolower(res[,"Symbol"])%in%tolower(featureID)
-    if(any(select)) res <- res[select,]
-    if(!any(select)) stop("None of featureIDs found in the database")
-   }
-  }
-  if(!feature=="Genes") {
-   res <- cbind(rownames(res), res)
-   colnames(res)[1] <- header[feature]
-  }
-
- }
- return(res)
-}
-
-
-#' @export
-#'
-#' @title Write feature statistics to a CSV file
-#'
-#' @description Retrieves feature statistics and writes a semicolon-separated CSV, optionally including spreadsheet hyperlinks.
-#'
-#' @param GAlist GACT database list containing directory paths, study metadata and mappings.
-#' @param feature Feature type accepted by getFeatureStat().
-#' @param featureID Optional feature IDs forwarded to getFeatureStat().
-#' @param studyID Optional study IDs forwarded to getFeatureStat().
-#' @param threshold Threshold forwarded to getFeatureStat(); its use depends on that retrieval route.
-#' @param format Retrieval format forwarded to getFeatureStat(); the export code expects tabular output.
-#' @param file.csv Destination CSV path passed to write.csv2().
-#' @param hyperlink Include spreadsheet hyperlink formulas in feature identifiers.
-#'
-#' @return The return value of write.csv2(), invisibly; the CSV file is written as a side effect.
-#' @export
-writeStatDB <- function(GAlist=NULL, feature=NULL, featureID=NULL,
-                      studyID=NULL, threshold=0.95,
-                      format="data.frame", file.csv=NULL, hyperlink=TRUE) {
- res <- getFeatureStat(GAlist=GAlist, feature=feature, featureID=featureID,
-                 studyID=studyID, threshold=threshold,
-                 format=format)
- features <- c("Markers","Genes","Proteins","GO","Pathways",
-               "ProteinComplexes","ChemicalComplexes","Chromosomes")
- if(!feature%in%features) stop(paste("feature:",feature,"not in database"))
- header <- c("Marker ID","Gene ID","Protein ID","GO ID","Pathway ID",
-             "Protein ID","Chemical ID", "Chromosome ID")
- names(header) <- features
- if(feature=="Genes") {
-  if(hyperlink) {
-   res <- cbind(rownames(res), res)
-   res2hyperlink_ensembl <- paste0("http://www.ensembl.org/Homo_sapiens/Gene/Summary?g=",res[,1])
-   res2hyperlink_opentarget <- paste0("https://platform.opentargets.org/target/",res[,1])
-   colnames(res)[1:3] <- c("Ensembl Gene ID","Open Target","Symbol")
-
-   res2hyperlink_ensembl <- paste0("=Hyperlink(",'"',res2hyperlink_ensembl,'"',";",'"',res[,1],'"',")")
-   res2hyperlink_opentarget <- paste0("=Hyperlink(",'"',res2hyperlink_opentarget,'"',";",'"',res[,1],'"',")")
-   res[,1] <- res2hyperlink_ensembl
-   res[,2] <- res2hyperlink_opentarget
-  }
- }
- res2html <- c("https://www.ncbi.nlm.nih.gov/snp/",
-               "http://www.ensembl.org/Homo_sapiens/Gene/Summary?g=",
-               "http://www.ensembl.org/Homo_sapiens/Protein/Summary?p=",
-               "https://www.ebi.ac.uk/QuickGO/term/",
-               "https://reactome.org/content/detail/",
-               "https://string-db.org/network/9606.",
-               "https://pubchem.ncbi.nlm.nih.gov/compound/")
-
- names(res2html) <- c("Marker","Genes","Proteins","GO","Pathways",
-                      "ProteinComplexes","ChemicalComplexes")
-
- if(!feature=="Genes") {
-  res2hyperlink <- paste0(res2html[feature],res[,1])
-  if(feature=="ChemicalComplexes") res2hyperlink <- paste0(res2html[feature],substring(res[,1],5,nchar(as.character(res[,1]))))
-  res2hyperlink <- paste0("=Hyperlink(",'"',res2hyperlink,'"',";",'"',res[,1],'"',")")
-  if(hyperlink) res[,1] <- res2hyperlink
-  colnames(res)[1] <- header[feature]
- }
-
- write.csv2(res,file=file.csv,row.names=FALSE)
-}
-
-#' @export
-#'
-getFeatureStat <- function(GAlist=NULL, feature=NULL, featureID=NULL,
-                    studyID=NULL, trait="t2d", threshold=1,
-                    format="data.frame", hyperlink=FALSE, cls=NULL) {
-
- features <- c("Markers","Genes","Proteins","GO","Pathways",
-               "ProteinComplexes","ChemicalComplexes")
- header <- c("Marker ID","Gene ID","Protein ID","GO ID","Pathway ID",
-             "Protein ID","Chemical ID")
- names(header) <- features
-
- if(feature=="Markers") {
-  res <- readRDS(GAlist$gstatfiles)
-  res <- as.data.frame(res)
-  rownames(res) <- res$rsids
-  return(res)
- }
-
- if(!feature%in%GAlist$features) stop(paste("feature:",feature,"not in GACT database"))
-
- res <- readRDS(GAlist$gseafiles[feature])
- #cls <- c("z_0.001","z_0.05","z_0.95")
- if(!is.null(cls)) {
-  #add check
- }
- if(is.null(cls)) cls <- c("p=0.01")
- colnames(res$stat) <- gsub("z_","p=",colnames(res$stat))
- colnames(res$p) <- gsub("z_","p=",colnames(res$p))
- res$p[res$stat==0] <- 1
- res$stat <- res$stat[,cls]
- res$p <- res$p[,cls]
-
- if(format=="data.frame") {
-  res <- as.data.frame(res)
-
-  if(feature=="Genes") {
-   if(!hyperlink) {
-    res <- cbind(rownames(res),GAlist$map[["ensg2sym"]][rownames(res)], res)
-    colnames(res)[1:2] <- c("Ensembl Gene ID","Symbol")
-   }
-   if(hyperlink) {
-    res <- cbind(rownames(res),rownames(res),GAlist$map[["ensg2sym"]][rownames(res)], res)
-    res2hyperlink_ensembl <- paste0("http://www.ensembl.org/Homo_sapiens/Gene/Summary?g=",res[,1])
-    res2hyperlink_opentarget <- paste0("https://platform.opentargets.org/target/",res[,1])
-    colnames(res)[1:3] <- c("Ensembl Gene ID","Open Target","Symbol")
-
-    res2hyperlink_ensembl <- paste0("=Hyperlink(",'"',res2hyperlink_ensembl,'"',";",'"',res[,1],'"',")")
-    res2hyperlink_opentarget <- paste0("=Hyperlink(",'"',res2hyperlink_opentarget,'"',";",'"',res[,1],'"',")")
-    res[,1] <- res2hyperlink_ensembl
-    res[,2] <- res2hyperlink_opentarget
-   }
-  }
-
-  res2html <- c("https://www.ncbi.nlm.nih.gov/snp/",
-                "http://www.ensembl.org/Homo_sapiens/Gene/Summary?g=",
-                "http://www.ensembl.org/Homo_sapiens/Protein/Summary?p=",
-                "https://www.ebi.ac.uk/QuickGO/term/",
-                "https://reactome.org/content/detail/",
-                "https://string-db.org/network/9606.",
-                "https://pubchem.ncbi.nlm.nih.gov/compound/")
-
-  names(res2html) <- c("Marker","Genes","Proteins","GO","Pathways",
-                       "ProteinComplexes","ChemicalComplexes")
-
-
-
-  if(!feature=="Genes") {
-   res <- cbind(rownames(res), res)
-   res2hyperlink <- paste0(res2html[feature],res[,1])
-   if(feature=="ChemicalComplexes") res2hyperlink <- paste0(res2html[feature],substring(res[,1],5,nchar(as.character(res[,1]))))
-   res2hyperlink <- paste0("=Hyperlink(",'"',res2hyperlink,'"',";",'"',res[,1],'"',")")
-   if(hyperlink) res[,1] <- res2hyperlink
-   colnames(res)[1] <- header[feature]
-  }
- }
-
- return(res)
-}
-
 #' @export
 #'
 #' @title Construct a feature-set membership matrix
@@ -268,7 +20,7 @@ designMatrixDB <- function(GAlist=NULL, feature=NULL, featureID=NULL, rowFeature
  sets <- getFeatureSets(GAlist=GAlist, feature=feature)
  if(!is.null(featureID)) {
   select <- names(sets)%in%featureID
-  if(sum(select)==0) stop("None of the fetureIDs found in sets")
+  if(sum(select)==0) stop("None of the feature IDs were found in the selected sets.")
   sets <- sets[select]
  }
  if(is.null(rowFeatureID)) rowFeatureID <- unique(unlist(sets))
@@ -276,7 +28,7 @@ designMatrixDB <- function(GAlist=NULL, feature=NULL, featureID=NULL, rowFeature
  W <- matrix(0,nrow=length(rowFeatureID), ncol=length(sets))
  colnames(W) <- names(sets)
  rownames(W) <- rowFeatureID
- for(i in 1:length(sets)) {
+ for(i in seq_along(sets)) {
   W[sets[[i]],i] <- 1
   if(scale) W[,i] <- scale(W[,i])
  }
@@ -670,6 +422,10 @@ getFeatureDB <- function(GAlist=GAlist, feature=NULL, featureID=NULL, format="li
 #'   The same applies to recognised source aliases such as `N_sample_size`.
 #'   FALSE retains the requested database backbone, including gaps, and
 #'   attaches marker identity for reference checking.
+#' @param adjN Use the legacy binary-study sample-size adjustment for full
+#'   summary results. It requires study case and control counts and variant EAF.
+#' @param maf Optional threshold for the legacy effect-allele-frequency filter
+#'   in full summary results. Leave `NULL` to retain the stored rows.
 #' @param rsids An optional vector of SNP IDs to subset the marker statistics.
 #' @param cpra An optional vector of chromosome-position-ref-alt values to map to marker IDs.
 #'
@@ -928,12 +684,14 @@ getGWAS <- function(GAlist=NULL, studyID=NULL, what="all", format="list", rm.na=
 #' as `vep01.txt.gz`, `vep02.txt.gz`, ..., corresponding to each chromosome.
 #'
 #' @examples
+#' \dontrun{
 #' # Example with Ensembl gene IDs
 #' GAlist <- list(dbdir = "path_to_vep_files")
 #' vep_data <- getVEP(GAlist, ensg = c("ENSG00000139618"))
 #'
 #' # Example with rsids
 #' vep_data <- getVEP(GAlist, rsids = c("rs123", "rs456"))
+#' }
 #'
 #' @export
 getVEP <- function(GAlist=NULL, ensg=NULL, enst=NULL, ensp=NULL, rsids=NULL) {
@@ -1076,9 +834,11 @@ getVEP <- function(GAlist=NULL, ensg=NULL, enst=NULL, ensp=NULL, rsids=NULL) {
 #'        either "V8" or "V7".
 #' @param rsids A vector of RSIDs for which data is to be retrieved.
 #'        If NULL, data for all available RSIDs is retrieved.
+#' @param ensg Optional Ensembl gene IDs. Retrieves variants from the gene
+#'   marker sets and uses them in place of `rsids`.
+#' @param cls Legacy argument. Use `NULL` to read the available columns.
 #' @param format A character string specifying the output format,
 #'        either "data.frame" or "list".
-#' @param tissue A vector of tissue names for which data is to be retrieved.
 #' @param tissue A vector of tissue names for which data is to be retrieved.
 #'        Possible tissues include: "Adipose_Subcutaneous", "Adipose_Visceral_Omentum",
 #'        "Adrenal_Gland", "Artery_Aorta", "Artery_Coronary", "Artery_Tibial",
@@ -1099,8 +859,11 @@ getVEP <- function(GAlist=NULL, ensg=NULL, enst=NULL, ensp=NULL, rsids=NULL) {
 #' @return A list or a data frame (based on the `format` parameter)
 #'         containing gene expression data.
 #' @examples
+#' \dontrun{
 #' GAlist <- list(dbdir = "path/to/GTEx/data")
 #' gtx_data <- getGTX(GAlist, version = "V8", tissue = c("Liver", "Heart"))
+#' }
+#'
 #' @export
 getGTX <- function(GAlist = NULL, version = "V8", rsids = NULL, ensg=NULL,
                    tissue = NULL, cls=NULL, format = "data.frame") {
@@ -1207,11 +970,13 @@ getGTX <- function(GAlist = NULL, version = "V8", rsids = NULL, ensg=NULL,
 #'
 #' @return A matrix of Z-scores filtered by the provided `studyID` (if given) and cleaned of missing values if `rm.na` is `TRUE`.
 #' @examples
+#' \dontrun{
 #' # Assuming GAlist is a valid object with the necessary structure
 #' Z_scores <- getVEGAS(GAlist, studyID = c("study1", "study2"))
 #'
 #' # Get all Z-scores and remove rows with NA values
 #' Z_scores_all <- getVEGAS(GAlist, rm.na = TRUE)
+#' }
 #'
 #' @export
 getVEGAS <- function(GAlist = NULL, ensg = NULL, studyID = NULL, rm.na = TRUE) {
@@ -1282,11 +1047,13 @@ getVEGAS <- function(GAlist = NULL, ensg = NULL, studyID = NULL, rm.na = TRUE) {
 #'
 #' @return A data frame of disease associations filtered by the provided gene or protein IDs, sorted by the disease score in decreasing order.
 #' @examples
+#' \dontrun{
 #' # Assuming GAlist is a valid object with the necessary structure
 #' diseases <- getDISEASES(GAlist, ensg = c("ENSG00000139618"))
 #'
 #' # Retrieve data using protein IDs
 #' diseases_protein <- getDISEASES(GAlist, ensp = c("ENSP00000269305"))
+#' }
 #'
 #' @export
 getDISEASES <- function(GAlist = NULL, ensg = NULL, ensp = NULL, what = "Integrated") {
@@ -1492,7 +1259,7 @@ addATC <- function(drugname=NULL) {
 #' @return DT datatable widget.
 #' @export
 createDT <- function(df=NULL) {
- dt <- datatable(df, extensions = "Buttons",
+ dt <- DT::datatable(df, extensions = "Buttons",
                  escape = FALSE,
                  options = list(paging = TRUE,
                                 scrollX = TRUE,
@@ -1516,15 +1283,14 @@ createDT <- function(df=NULL) {
 #'
 #' @param symbol One human gene symbol.
 #'
-#' @details This helper makes a network request and uses GET/content helpers from httr and JSON parsing. It does not cache responses or infer identifier versions.
+#' @details This helper requests one record from Ensembl and parses its JSON response.
 #'
 #' @return Character vector containing symbol, Ensembl gene ID, description, biotype, chromosome, start and end; an API error produces missing fields.
 #' @export
 getGeneDB <- function(symbol=NULL) {
  base_url <- "https://rest.ensembl.org"
  url <- paste0(base_url, "/lookup/symbol/homo_sapiens/", symbol)
- response <- GET(url = url, content_type("application/json"))
- gene <- fromJSON(content(response, "text"), flatten = TRUE)
+ gene <- jsonlite::fromJSON(.gact_lookup_text(url, "application/json"), flatten = TRUE)
  if(!is.null(gene$error)) gene_information <- c(symbol, rep(NA, 6))
  if(is.null(gene$error)) gene_information <- c(symbol, gene$id, gene$description, gene$biotype, gene$seq_region_name, gene$start, gene$end)
  return(gene_information)
@@ -1541,7 +1307,7 @@ getGeneDB <- function(symbol=NULL) {
 #' @param species STRING taxonomy identifier; the default is human, 9606.
 #' @param threshold Required interaction score sent to STRING, on its 0-1000 scale.
 #'
-#' @details This helper makes a network request and requires the GET/content helpers from httr. No network query is performed merely by loading its help.
+#' @details This helper requests the TSV response from STRING.
 #'
 #' @return Data frame parsed from the returned TSV.
 #' @export
@@ -1553,8 +1319,7 @@ getInteractionsDB <- function(ids=NULL, species="9606", threshold=900) {
                species,
                "&required_score=",
                threshold)
- res <- GET(url)
- interactions <- read.table(text = content(res, "text"), sep = "\t",
+ interactions <- utils::read.table(text = .gact_lookup_text(url), sep = "\t",
                             stringsAsFactors = FALSE, header=TRUE)
  return(interactions)
 }
@@ -1598,7 +1363,7 @@ mapSetsDB <- function(sets = NULL, featureID = NULL, GAlist = NULL, index = TRUE
 #' @param sym Character vector of human gene symbols, or NULL.
 #' @param ensg Character vector of Ensembl gene IDs, or NULL. If both inputs are supplied, the ID lookup replaces the symbol result.
 #'
-#' @details Makes one network request per identifier through the existing lookup helpers, requiring httr GET/content helpers and JSON parsing. Supply at least one identifier input; responses are not cached.
+#' @details Supply at least one identifier input. The helper sends one request per identifier.
 #'
 #' @return Data frame with Symbol, Ensembl Gene Id, Description, Type, Chr, Start and End columns.
 #' @export
@@ -1613,22 +1378,19 @@ getGeneInfo <- function(sym=NULL,ensg=NULL) {
  return(result)
 }
 
-sym2info <- function(symbol) {
- base_url <- "https://rest.ensembl.org"
- url <- paste0(base_url, "/lookup/symbol/homo_sapiens/", symbol)
- response <- GET(url = url, content_type("application/json"))
- gene <- fromJSON(content(response, "text"), flatten = TRUE)
- if(!is.null(gene$error)) gene_information <- c(symbol, rep(NA, 6))
- if(is.null(gene$error)) gene_information <- c(symbol, gene$id, gene$description, gene$biotype, gene$seq_region_name, gene$start, gene$end)
- return(gene_information)
+sym2info <- function(symbol) getGeneDB(symbol)
+
+.gact_lookup_text <- function(url, content_type = NULL) {
+ handle <- curl::new_handle()
+ if (length(content_type)) curl::handle_setheaders(handle, "Content-Type" = content_type)
+ rawToChar(curl::curl_fetch_memory(url, handle = handle)$content)
 }
 
 ensg2info <- function(ensg) {
  base_url <- "https://rest.ensembl.org"
  url <- paste0(base_url, "/lookup/id/", ensg)
- response <- GET(url = url, content_type("application/json"))
- gene <- fromJSON(content(response, "text"), flatten = TRUE)
- if(!is.null(gene$error)) gene_information <- c(symbol, rep(NA, 6))
+ gene <- jsonlite::fromJSON(.gact_lookup_text(url, "application/json"), flatten = TRUE)
+ if(!is.null(gene$error)) gene_information <- c(ensg, rep(NA, 6))
  if(is.null(gene$error)) gene_information <- c(gene$display_name, gene$id, gene$description, gene$biotype, gene$seq_region_name, gene$start, gene$end)
  return(gene_information)
 }

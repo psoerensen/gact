@@ -33,6 +33,12 @@ The same applies to recognised source aliases such as \code{N_sample_size}.
 FALSE retains the requested database backbone, including gaps, and
 attaches marker identity for reference checking.}
 
+\item{adjN}{Use the legacy binary-study sample-size adjustment for full
+summary results. It requires study case and control counts and variant EAF.}
+
+\item{maf}{Optional threshold for the legacy effect-allele-frequency filter
+in full summary results. Leave \code{NULL} to retain the stored rows.}
+
 \item{rsids}{An optional vector of SNP IDs to subset the marker statistics.}
 
 \item{cpra}{An optional vector of chromosome-position-ref-alt values to map to marker IDs.}

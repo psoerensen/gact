@@ -23,6 +23,11 @@ either "V8" or "V7".}
 \item{rsids}{A vector of RSIDs for which data is to be retrieved.
 If NULL, data for all available RSIDs is retrieved.}
 
+\item{ensg}{Optional Ensembl gene IDs. Retrieves variants from the gene
+marker sets and uses them in place of \code{rsids}.}
+
+\item{cls}{Legacy argument. Use \code{NULL} to read the available columns.}
+
 \item{tissue}{A vector of tissue names for which data is to be retrieved.
 Possible tissues include: "Adipose_Subcutaneous", "Adipose_Visceral_Omentum",
 "Adrenal_Gland", "Artery_Aorta", "Artery_Coronary", "Artery_Tibial",
@@ -55,6 +60,8 @@ It supports both GTEx V7 and V8 versions. GTEx downloaded from here:
 https://www.gtexportal.org/home/downloads/adult-gtex/qtl
 }
 \examples{
+\dontrun{
 GAlist <- list(dbdir = "path/to/GTEx/data")
 gtx_data <- getGTX(GAlist, version = "V8", tissue = c("Liver", "Heart"))
+}
 }

@@ -20,5 +20,5 @@ Data frame parsed from the returned TSV.
 Requests the STRING interaction-partners TSV endpoint for supplied identifiers.
 }
 \details{
-This helper makes a network request and requires the GET/content helpers from httr. No network query is performed merely by loading its help.
+This helper requests the TSV response from STRING.
 }

@@ -27,12 +27,13 @@ class AssistantTests(unittest.TestCase):
         page = Page(source)
         prompt = (ROOT / 'assistant/instructions.txt').read_text(encoding='utf-8')
         links = [url for url in page.links if url.startswith('https://chatgpt.com/')]
-        self.assertEqual(len(links), 5)
+        self.assertEqual(len(links), 6)
         self.assertEqual(page.tasks, [task for _, task in TASKS.values()])
         for url, (_, task) in zip(links, TASKS.values()):
             self.assertEqual(parse_qs(urlsplit(url).query)['q'], [prompt + '\nInitial task: ' + task])
         self.assertNotIn('GACT', source)
-        self.assertIn('https://psoerensen.github.io/gtools/support.html', page.links)
+        self.assertNotRegex(prompt, r"(?i)\bgenesuite\b|\bgsuite\b")
+        self.assertIn('https://github.com/psoerensen/gact/issues', page.links)
         for url in page.links:
             if not urlsplit(url).scheme:
                 self.assertTrue((ROOT / url).exists(), url)
@@ -40,7 +41,7 @@ class AssistantTests(unittest.TestCase):
     def test_public_workflow_targets(self):
         import re
         prompt = (ROOT / 'assistant/instructions.txt').read_text(encoding='utf-8')
-        for path in re.findall(r'https://psoerensen.github.io/gact/(Document/\S+)', prompt):
+        for path in re.findall(r'https://psoerensen.github.io/gact/((?:Document|guide)/[^\s#]+)', prompt):
             self.assertTrue((ROOT / path).is_file(), path)
         for path in ['README.Rmd', 'README.md']:
             self.assertIn('(help.html)', (ROOT / path).read_text(encoding='utf-8'))

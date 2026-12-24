@@ -2,6 +2,12 @@
 ^gact\.Rproj$
 ^\.Rproj\.user$
 ^benchmarks$
+^\.github$
 ^website$
 ^guide$
+^development$
+^Document$
+^Images$
+^assistant$
 ^index\.html$
+^help\.html$

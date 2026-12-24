@@ -1,0 +1,20 @@
+resource,build,ancestry,samples,markers,status,provenance
+NYGC 30× Phase 3 PLINK panel,GRCh38,AFR,661,11620156,Available,10.5281/zenodo.24292610
+NYGC 30× Phase 3 PLINK panel,GRCh38,AMR,347,11620156,Available,10.5281/zenodo.24292610
+NYGC 30× Phase 3 PLINK panel,GRCh38,EAS,504,11620156,Available,10.5281/zenodo.24292610
+NYGC 30× Phase 3 PLINK panel,GRCh38,EUR,503,11620156,Available,10.5281/zenodo.24292610
+NYGC 30× Phase 3 PLINK panel,GRCh38,SAS,489,11620156,Available,10.5281/zenodo.24292610
+1000 Genomes Phase 3 PLINK panel,GRCh37,AFR,,,Registered,10.5281/zenodo.14141774
+1000 Genomes Phase 3 PLINK panel,GRCh37,AMR,,,Registered,10.5281/zenodo.14141885
+1000 Genomes Phase 3 PLINK panel,GRCh37,EAS,,,Registered,10.5281/zenodo.14141523
+1000 Genomes Phase 3 PLINK panel,GRCh37,EUR,,,Registered,10.5281/zenodo.14141438
+1000 Genomes Phase 3 PLINK panel,GRCh37,SAS,,,Registered,10.5281/zenodo.14141597
+1000 Genomes filtered LD scores,GRCh37,EUR,,,Available,10.5281/zenodo.10467174
+1000 Genomes filtered LD scores,GRCh37,EAS,,,Available,10.5281/zenodo.10467174
+1000 Genomes filtered LD scores,GRCh37,SAS,,,Available,10.5281/zenodo.10467174
+Pan-UK Biobank LD scores (M_5_50),,EUR,,6805960,Registered,Package Pan-UKB score receipt
+Pan-UK Biobank LD scores (M_5_50),,AFR,,9265638,Registered,Package Pan-UKB score receipt
+Pan-UK Biobank LD scores (M_5_50),,AMR,,7062802,Registered,Package Pan-UKB score receipt
+Pan-UK Biobank LD scores (M_5_50),,CSA,,6989234,Registered,Package Pan-UKB score receipt
+Pan-UK Biobank LD scores (M_5_50),,EAS,,6283807,Registered,Package Pan-UKB score receipt
+Pan-UK Biobank LD scores (M_5_50),,MID,,7332479,Registered,Package Pan-UKB score receipt

@@ -1,0 +1,84 @@
+name: Package and documentation checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      _R_CHECK_FORCE_SUGGESTS_: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libcurl4-openssl-dev libssl-dev libicu-dev
+      - name: Install R dependencies
+        shell: Rscript {0}
+        run: |
+          options(repos = c(
+            gsuite = "https://psoerensen.github.io/gtools/gsuite/repository",
+            CRAN = "https://cloud.r-project.org"
+          ))
+          desc <- read.dcf("DESCRIPTION")
+          imports <- trimws(gsub("\\s*\\([^)]*\\)", "", strsplit(desc[1, "Imports"], ",")[[1L]]))
+          packages <- setdiff(c(imports, "testthat", "yaml"), rownames(installed.packages()))
+          install.packages(packages)
+          stopifnot(all(vapply(packages, requireNamespace, logical(1), quietly = TRUE)))
+          stopifnot(all(c("window_cm", "annotation", "storage") %in% names(formals(gbase::gprep))))
+      - name: Parse package and tests
+        shell: Rscript {0}
+        run: invisible(lapply(list.files(c("R", "tests"), "\\.R$", recursive = TRUE, full.names = TRUE), parse))
+      - name: Check package with synthetic fixtures
+        shell: bash
+        run: |
+          R CMD build --no-build-vignettes .
+          R CMD check --no-manual gact_*.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r-check-${{ matrix.os }}
+          path: gact.Rcheck/
+          if-no-files-found: ignore
+
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: website-tools
+        run: echo "pandoc=$(cat website/pandoc-version.txt)" >> "$GITHUB_OUTPUT"
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+      - uses: r-lib/actions/setup-pandoc@v2
+        with:
+          pandoc-version: ${{ steps.website-tools.outputs.pandoc }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python website/build.py --check
+          python -m unittest discover -s website
+          node --check website/inventory.js
+          python assistant/build.py --check
+          python -m unittest discover -s assistant
+          node assistant/test_launch.cjs
+      - name: Render R documentation examples
+        shell: bash
+        run: |
+          Rscript -e 'install.packages("rmarkdown", repos = "https://cloud.r-project.org")'
+          Rscript website/render-tutorials.R
+          python website/build.py --check

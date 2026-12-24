@@ -19,6 +19,7 @@
 <a href="../index.html">Home</a>
 <a href="../guide/getting-started.html">Getting started</a>
 <a href="../guide/database.html" aria-current="page">Database</a>
+<a href="../guide/inventory.html">Inventories</a>
 <a href="../guide/gwas.html">GWAS summary statistics</a>
 <a href="../guide/reference-data.html">Genomic reference data</a>
 <a href="../guide/annotations.html">Biological annotations</a>
@@ -31,20 +32,27 @@
   </header>
 <main id="content" class="shell guide"><article>
 <h1>Database</h1>
-<p>A gact database includes a saved R descriptor (<code>GAlist</code>) that points to the marker reference, studies and annotations.</p>
+<p>A gact database brings study summaries, markers and annotations together under a versioned assembly. Its <code>GAlist</code> descriptor records the resource paths.</p>
 <h2 id="reopen-and-check-a-database">Reopen and check a database</h2>
-<p>Use the <code>GAlist</code> you opened in <a href="getting-started.html#open-your-database">Getting started</a>. Check which release you opened.</p>
-<pre class="r"><code>GAlist$version</code></pre>
-<p>Existing descriptors with absolute paths expect the database at those paths.</p>
+<p>With the <code>GAlist</code> from Getting started, check the installed marker backbone, study inventory and default Z matrix.</p>
+<pre class="r"><code>gact::validateDB(GAlist)</code></pre>
+<p>Preserve the expected locations of resources when reusing a descriptor. <a href="getting-started.html#open-your-database">Getting started</a> · <a href="reference.html#validatedb">Validation and checksum options</a></p>
 <h2 id="install-or-build">Install or build</h2>
-<p>For new work, open an existing GRCh38 descriptor or <a href="#build-a-database-from-source-annotations">build the GRCh38 database</a>.</p>
-<p>For tutorials based on the published GRCh37 dataset, use the <a href="../Document/Download_and_install_gact_database.html">GRCh37 setup tutorial</a>.</p>
+<h3 id="use-the-existing-genomedk-database">Use the existing GenomeDK database</h3>
+<p>Use an authorized GenomeDK account. Open the saved GRCh38 descriptor from the shared project in a GenomeDK R session. Confirm the location and access permissions with the project maintainer. Import into a database where you have write access. The prepared <code>recipes/recipes.tsv</code> lists individual recipe files by accession and ancestry. <a href="https://genome.au.dk/docs/getting-started/">GenomeDK connection guide</a></p>
+<h3 id="install-prepared-resources-locally">Install prepared resources locally</h3>
+<p>For GRCh38, obtain an approved copy of the marker database and verified recipes from the project maintainer, or assemble the database from the documented prepared inputs. Keep each recipe JSON with its <code>recipes.tsv</code>. An index by itself lists recipes and provides the metadata needed to select them. The importer also reads the selected JSON and verifies the GWAS input checksum. <a href="reference-data.html">GRCh38 reference resources</a></p>
+<p>For GRCh37, the published gact snapshot includes the marker catalog, study summaries and annotations. The recorded setup transferred 2.57 GiB, retained 3.04 GiB, and took 544.20 seconds on the recorded Windows system. Allow additional storage for genotype panels, LD and outputs. <a href="../Document/Download_and_install_gact_database.html">Install the published GRCh37 database</a> · <a href="validation.html#recorded-workloads">Recorded setup workload</a></p>
 <h2 id="build-a-database-from-source-annotations">Build a database from source annotations</h2>
-<p>Build a new GRCh38 database and its marker sets under <code>~/gact-data</code>.</p>
+<p>Build a new GRCh38 marker and annotation database under <code>~/gact-data</code>.</p>
 <pre class="r"><code>GAlist &lt;- gact::gact(version = &quot;hsa.GRCh38.0.0.1&quot;, dbdir = path.expand(&quot;~/gact-data&quot;), task = &quot;build&quot;)</code></pre>
-<p>The build saves <code>GAlist_hsa.GRCh38.0.0.1.rds</code> in the new database directory. It reuses prepared chromosome tables when available. Starting from raw reference data requires gsim and substantial temporary disk space. <a href="reference.html#gact">Build requirements and options</a></p>
+<p>The build saves <code>GAlist_hsa.GRCh38.0.0.1.rds</code> in the version directory. Use prepared chromosome tables when you have them. Starting with raw IGSR and gnomAD inputs requires gsim, external source access and substantial temporary disk space. Storage and runtime depend on the input releases and which prepared resources already exist. <a href="reference.html#gact">Build requirements</a> · <a href="reference-data.html">Prepare reference inputs</a></p>
 <h2 id="add-studies">Add studies</h2>
-<p><a href="gwas.html#start-with-prepared-recipes">Import selected GWAS recipes</a>.</p>
+<p><a href="gwas.html">Prepare or import selected studies</a>. Imports update the study inventory, the saved descriptor and the default Z matrix. Keep separate matrix exports with their own provenance.</p>
+<h2 id="inspect-available-resources">Inspect available resources</h2>
+<p><a href="inventory.html">Browse public inventories</a>. Inspect an existing database and its recipe index with the same descriptor.</p>
+<pre class="r"><code>inventory &lt;- gact::inventoryDB(GAlist)</code></pre>
+<p>The result contains study availability, metadata, recipes, reference panels, annotation counts and registered release sources. <a href="reference.html#inventorydb">Inventory reference</a></p>
 </article></main>
   <footer class="shell footer">
     <span>gact · Genomic Association of Complex Traits</span>

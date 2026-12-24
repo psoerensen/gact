@@ -1,4 +1,5 @@
 test_that("a small positive r2 removes a weak nonzero pair from storage and scores", {
+  skip_without_cm_ld()
   x <- ldscore_fixture()
   on.exit(unlink(x$root, recursive = TRUE))
   n <- 1000L
@@ -24,6 +25,7 @@ test_that("a small positive r2 removes a weak nonzero pair from storage and scor
 })
 
 test_that("unusable genetic maps fail before producing an LD resource", {
+  skip_without_cm_ld()
   x <- ldscore_fixture()
   on.exit(unlink(x$root, recursive = TRUE))
   bim <- paste0(x$prefix, ".bim")

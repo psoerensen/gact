@@ -19,6 +19,7 @@
 <a href="../index.html">Home</a>
 <a href="../guide/getting-started.html">Getting started</a>
 <a href="../guide/database.html">Database</a>
+<a href="../guide/inventory.html">Inventories</a>
 <a href="../guide/gwas.html">GWAS summary statistics</a>
 <a href="../guide/reference-data.html">Genomic reference data</a>
 <a href="../guide/annotations.html" aria-current="page">Biological annotations</a>
@@ -32,7 +33,8 @@
 <main id="content" class="shell guide"><article>
 <h1>Biological annotations</h1>
 <p>Use biological annotations to connect association signals to genes, regulatory elements, molecular interactions and pathways.</p>
-<table>
+<p>Start with the genome build and identifier namespace in your database. The same gene can have marker memberships, pathway memberships and external interaction records with different evidence.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
 <th>Resource</th>
@@ -65,10 +67,15 @@
 <td>Variant consequences and publication-linked gene mappings where input files are available</td>
 </tr>
 </tbody>
-</table>
+</table></div>
+<h2 id="inspect-annotation-coverage">Inspect annotation coverage</h2>
+<p>The public bundle includes separate coordinate tables for 19,825 GRCh37 genes and 18,279 GRCh38 genes. Its Reactome membership object contains 2,200 pathway entries and 316,486 memberships after within-pathway deduplication. Counts depend on the released object and differ from the subsets used in specific analyses. <a href="inventory.html#annotations">Annotation inventory</a></p>
+<p>Use the local inventory to check which layers are installed and counted for your descriptor. <a href="database.html#inspect-available-resources">Inspect local resources</a></p>
 <p>Use the <code>GAlist</code> from <a href="getting-started.html#open-your-database">Getting started</a> to read gene memberships for pathways.</p>
 <pre class="r"><code>sets &lt;- gact::getFeatureSets(GAlist, &quot;Pathways&quot;)</code></pre>
 <p>See the references for <a href="reference.html#getmarkersets">marker sets</a>, <a href="reference.html#designmatrixdb">membership matrices</a>, and <a href="reference.html#createsetsdb">annotation construction</a>.</p>
+<h2 id="interpret-candidate-genes-and-targets">Interpret candidate genes and targets</h2>
+<p>Gene windows and regulatory overlaps identify candidates through their genomic coordinates. eQTL and molecular interactions supply complementary evidence. Pathway tests and gene-ranking models can prioritise sets for follow-up. Record the release and tissue, reference ancestry, and evidence used to assess a specific gene or potential target. <a href="analyses.html">Statistical workflows</a></p>
 </article></main>
   <footer class="shell footer">
     <span>gact · Genomic Association of Complex Traits</span>

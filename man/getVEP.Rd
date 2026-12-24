@@ -50,6 +50,7 @@ The VEP files must be located in the \code{dbdir} of the \code{GAlist} object, a
 as \code{vep01.txt.gz}, \code{vep02.txt.gz}, ..., corresponding to each chromosome.
 }
 \examples{
+\dontrun{
 # Example with Ensembl gene IDs
 GAlist <- list(dbdir = "path_to_vep_files")
 vep_data <- getVEP(GAlist, ensg = c("ENSG00000139618"))
@@ -57,4 +58,5 @@ vep_data <- getVEP(GAlist, ensg = c("ENSG00000139618"))
 # Example with rsids
 vep_data <- getVEP(GAlist, rsids = c("rs123", "rs456"))
 
+}
 }

@@ -1,38 +1,75 @@
-A gact database includes a saved R descriptor (`GAlist`) that points to
-the marker reference, studies and annotations.
+A gact database brings study summaries, markers and annotations together under
+a versioned assembly. Its `GAlist` descriptor records the resource paths.
 
 ## Reopen and check a database
 
-Use the `GAlist` you opened in [Getting started](getting-started.html#open-your-database).
-Check which release you opened.
+With the `GAlist` from Getting started, check the installed marker backbone,
+study inventory and default Z matrix.
 
 ```r
-GAlist$version
+gact::validateDB(GAlist)
 ```
 
-Existing descriptors with absolute paths expect the database at those paths.
+Preserve the expected locations of resources when reusing a descriptor.
+[Getting started](getting-started.html#open-your-database) ·
+[Validation and checksum options](reference.html#validatedb)
 
 ## Install or build
 
-For new work, open an existing GRCh38 descriptor or
-[build the GRCh38 database](#build-a-database-from-source-annotations).
+### Use the existing GenomeDK database
 
-For tutorials based on the published GRCh37 dataset, use the
-[GRCh37 setup tutorial](../Document/Download_and_install_gact_database.html).
+Use an authorized GenomeDK account. Open the saved GRCh38 descriptor from the
+shared project in a GenomeDK R session. Confirm the location and access
+permissions with the project maintainer. Import into a database where you have
+write access. The prepared `recipes/recipes.tsv` lists individual recipe
+files by accession and ancestry.
+[GenomeDK connection guide](https://genome.au.dk/docs/getting-started/)
+
+### Install prepared resources locally
+
+For GRCh38, obtain an approved copy of the marker database and verified recipes
+from the project maintainer, or assemble the database from the documented
+prepared inputs. Keep each recipe JSON with its `recipes.tsv`. An index by
+itself lists recipes and provides the metadata needed to select them. The
+importer also reads the selected JSON and verifies the GWAS input checksum.
+[GRCh38 reference resources](reference-data.html)
+
+For GRCh37, the published gact snapshot includes the marker catalog, study
+summaries and annotations. The recorded setup transferred 2.57 GiB, retained
+3.04 GiB, and took 544.20 seconds on the recorded Windows system. Allow
+additional storage for genotype panels, LD and outputs.
+[Install the published GRCh37 database](../Document/Download_and_install_gact_database.html) ·
+[Recorded setup workload](validation.html#recorded-workloads)
 
 ## Build a database from source annotations
 
-Build a new GRCh38 database and its marker sets under `~/gact-data`.
+Build a new GRCh38 marker and annotation database under `~/gact-data`.
 
 ```r
 GAlist <- gact::gact(version = "hsa.GRCh38.0.0.1", dbdir = path.expand("~/gact-data"), task = "build")
 ```
 
-The build saves `GAlist_hsa.GRCh38.0.0.1.rds` in the new database directory.
-It reuses prepared chromosome tables when available. Starting from raw reference
-data requires gsim and substantial temporary disk space.
-[Build requirements and options](reference.html#gact)
+The build saves `GAlist_hsa.GRCh38.0.0.1.rds` in the version directory. Use
+prepared chromosome tables when you have them. Starting with raw IGSR and
+gnomAD inputs requires gsim, external source access and substantial temporary
+disk space. Storage and runtime depend on the input releases and which
+prepared resources already exist.
+[Build requirements](reference.html#gact) · [Prepare reference inputs](reference-data.html)
 
 ## Add studies
 
-[Import selected GWAS recipes](gwas.html#start-with-prepared-recipes).
+[Prepare or import selected studies](gwas.html). Imports update the study
+inventory, the saved descriptor and the default Z matrix. Keep separate matrix
+exports with their own provenance.
+
+## Inspect available resources
+
+[Browse public inventories](inventory.html). Inspect an existing database
+and its recipe index with the same descriptor.
+
+```r
+inventory <- gact::inventoryDB(GAlist)
+```
+
+The result contains study availability, metadata, recipes, reference panels,
+annotation counts and registered release sources. [Inventory reference](reference.html#inventorydb)

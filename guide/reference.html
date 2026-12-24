@@ -19,6 +19,7 @@
 <a href="../index.html">Home</a>
 <a href="../guide/getting-started.html">Getting started</a>
 <a href="../guide/database.html">Database</a>
+<a href="../guide/inventory.html">Inventories</a>
 <a href="../guide/gwas.html">GWAS summary statistics</a>
 <a href="../guide/reference-data.html">Genomic reference data</a>
 <a href="../guide/annotations.html">Biological annotations</a>
@@ -33,7 +34,7 @@
 <h1>Function reference</h1>
 <p>In R, use <code>help("functionName", package = "gact")</code> for the signature and examples in your installed version.</p>
 <p><a href="https://github.com/psoerensen/gact/blob/main/NEWS.md">Release history</a> · <a href="https://github.com/psoerensen/gact/releases">GitHub releases</a></p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
 <th>Function</th>
@@ -191,7 +192,7 @@
 </tr>
 <tr>
 <td><a id="getfeaturestat"></a><code>getFeatureStat()</code></td>
-<td><a href="https://github.com/psoerensen/gact/blob/main/man/getFeatureStat.Rd">Get summary statistics from the database</a></td>
+<td><a href="https://github.com/psoerensen/gact/blob/main/man/getFeatureStat.Rd">Read saved feature statistics</a></td>
 </tr>
 <tr>
 <td><a id="getgenedb"></a><code>getGeneDB()</code></td>
@@ -264,6 +265,10 @@
 <tr>
 <td><a id="installgnomadlookups"></a><code>installGnomadLookups()</code></td>
 <td><a href="https://github.com/psoerensen/gact/blob/main/man/installGnomadLookups.Rd">Install packaged gnomAD rsID lookups</a></td>
+</tr>
+<tr>
+<td><a id="inventorydb"></a><code>inventoryDB()</code></td>
+<td><a href="https://github.com/psoerensen/gact/blob/main/man/inventoryDB.Rd">Inventory a gact database and its prepared recipes</a></td>
 </tr>
 <tr>
 <td><a id="liftgwasstats"></a><code>liftGWASStats()</code></td>
@@ -351,7 +356,7 @@
 </tr>
 <tr>
 <td><a id="removestatdb"></a><code>removeStatDB()</code></td>
-<td><a href="https://github.com/psoerensen/gact/blob/main/man/removeStatDB.Rd">Remove studies from a GACT database</a></td>
+<td><a href="https://github.com/psoerensen/gact/blob/main/man/removeStatDB.Rd">Remove studies from a gact database</a></td>
 </tr>
 <tr>
 <td><a id="rungwasmanifest"></a><code>runGWASManifest()</code></td>
@@ -382,6 +387,10 @@
 <td><a href="https://github.com/psoerensen/gact/blob/main/man/updateStatDB.Rd">Update and process genetic association study summary statistics</a></td>
 </tr>
 <tr>
+<td><a id="validatedb"></a><code>validateDB()</code></td>
+<td><a href="https://github.com/psoerensen/gact/blob/main/man/validateDB.Rd">Check a gact database installation</a></td>
+</tr>
+<tr>
 <td><a id="validatestatschema"></a><code>validateStatSchema()</code></td>
 <td><a href="https://github.com/psoerensen/gact/blob/main/man/validateStatSchema.Rd">Validate normalized GWAS summary statistics</a></td>
 </tr>
@@ -398,7 +407,7 @@
 <td><a href="https://github.com/psoerensen/gact/blob/main/man/writeStatDB.Rd">Write feature statistics to a CSV file</a></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 </article></main>
   <footer class="shell footer">
     <span>gact · Genomic Association of Complex Traits</span>

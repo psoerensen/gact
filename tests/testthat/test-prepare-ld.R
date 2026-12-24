@@ -1,4 +1,6 @@
 test_that("compact LD coexists with float32 and preserves prepared scores", {
+  skip_without_cm_ld()
+  skip_if_not("storage" %in% names(formals(gbase::gprep)), "gbase lacks compact LD storage")
   x <- ldscore_fixture()
   on.exit(unlink(x$root, recursive = TRUE))
   original <- prepareLD(x$ga, r2 = 1e-5, progress = FALSE)
@@ -22,6 +24,7 @@ test_that("compact LD coexists with float32 and preserves prepared scores", {
 })
 
 test_that("prepareLD persists signed LD and matching scores for both builds", {
+  skip_without_cm_ld()
   for (build in c("GRCh37", "GRCh38")) {
     x <- ldscore_fixture(build)
     tryCatch({
@@ -34,7 +37,8 @@ test_that("prepareLD persists signed LD and matching scores for both builds", {
       expect_identical(tools::md5sum(inputs), before)
       expect_identical(ga$ldPanels$EUR$assembly, build)
       gl <- readRDS(ga$ldPanels$EUR$descriptor)
-      expect_true(inherits(gl, "gs_mapped_genotypes"))
+      mapped <- all(c("gprep_mapped", "open_mapped_Glist") %in% getNamespaceExports("gbase"))
+      expect_identical(inherits(gl, "gs_mapped_genotypes"), mapped)
       payload <- c("row_ptr", "col_idx", "values")
       paths <- unlist(gl$ldfiles[payload], use.names = FALSE)
       actual <- unname(tools::md5sum(paths))
@@ -74,6 +78,7 @@ test_that("prepareLD persists signed LD and matching scores for both builds", {
 })
 
 test_that("older sparse receipts upgrade only after matching every checksum", {
+  skip_without_cm_ld()
   x <- ldscore_fixture()
   on.exit(unlink(x$root, recursive = TRUE))
   ga <- prepareLD(x$ga, progress = FALSE)
@@ -107,6 +112,7 @@ test_that("older sparse receipts upgrade only after matching every checksum", {
 })
 
 test_that("prepared ancestry panels are found by the existing matrix writer", {
+  skip_without_cm_ld()
   x <- ldscore_fixture()
   on.exit(unlink(x$root, recursive = TRUE))
   pops <- c("EUR", "AFR", "EAS", "SAS", "AMR")
@@ -126,4 +132,10 @@ test_that("prepared ancestry panels are found by the existing matrix writer", {
   expect_identical(read.delim(explicit$ld)$ancestry, pops)
   expect_setequal(read.delim(discovered$ld)$ancestry, pops)
   expect_true(all(read.delim(discovered$ld)$matched == 5L))
+})
+test_that("older gbase interfaces report the required genetic-distance capability", {
+  testthat::local_mocked_bindings(gprep = function(Glist = NULL) stop("Unexpected call"),
+                                 .package = "gbase")
+  expect_error(prepareLD(NULL), "gbase release with genetic-distance LD")
+  expect_error(prepareLDSC(NULL), "gbase release with genetic-distance annotation LD")
 })

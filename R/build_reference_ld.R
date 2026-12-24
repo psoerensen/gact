@@ -68,7 +68,7 @@ addLDPanels <- function(GAlist, Glist) {
 #' @export
 addLDRegions <- function(GAlist, assembly = "GRCh37") {
   if (!identical(assembly, "GRCh37"))
-    stop("Bundled Berisa–Pickrell regions are available for GRCh37.", call. = FALSE)
+    stop("Bundled Berisa\u2013Pickrell regions are available for GRCh37.", call. = FALSE)
   if (!is.null(GAlist$assembly) && !identical(GAlist$assembly, assembly))
     stop("LD region assembly differs from GAlist$assembly.", call. = FALSE)
   marker_dir <- GAlist$dirs[["marker"]]
@@ -158,6 +158,28 @@ addLDRegions <- function(GAlist, assembly = "GRCh37") {
   as.list(stats::setNames(hashes, keys))
 }
 
+.gact_open_ld_panel <- function(inputs, hashes, directory, population, progress) {
+  args <- list(bedfiles = inputs[["bed"]], bimfiles = inputs[["bim"]],
+               famfiles = inputs[["fam"]], study = paste("1000G", population))
+  indexed <- c("gprep_mapped", "open_mapped_Glist")
+  if (!all(indexed %in% getNamespaceExports("gbase"))) {
+    if (progress) message(population, ": using in-memory reference metadata")
+    return(list(Glist = do.call(gbase::gprep, args), index_files = character()))
+  }
+  # A changed triplet gets a separate, immutable metadata index.
+  index_key <- as.character(openssl::md5(paste(unlist(hashes[c("bed", "bim", "fam")]), collapse = "")))
+  index_dir <- file.path(directory, paste0("g1000_", tolower(population), ".metadata-", index_key))
+  if (dir.exists(index_dir)) {
+    if (progress) message(population, ": reopening indexed reference metadata")
+    Glist <- getExportedValue("gbase", "open_mapped_Glist")(index_dir)
+  } else {
+    if (progress) message(population, ": building reference metadata index once")
+    args$out_dir <- index_dir
+    Glist <- do.call(getExportedValue("gbase", "gprep_mapped"), args)
+  }
+  list(Glist = Glist, index_files = list.files(index_dir, recursive = TRUE, full.names = TRUE))
+}
+
 #' Prepare signed sparse LD and ordinary LD scores from an aligned BED panel
 #'
 #' Uses the installed ancestry panel in physical BED order. Each pair within
@@ -185,13 +207,17 @@ addLDRegions <- function(GAlist, assembly = "GRCh37") {
 #'   scores in `ldscorePanels`. Save the descriptor to persist that selection.
 #' @details Each selection and combination of settings has its own output files
 #'   under marker/. Unchanged results reuse their checksum receipt. The indexed
-#'   BIM/FAM metadata is shared across selections of the same panel.
+#'   BIM/FAM metadata is shared across selections when gbase exports its
+#'   mapped readers. Earlier supported gbase versions load the metadata in R.
 #' @seealso [getLDscores()], [writeMarkerStat()]
 #' @export
 prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
                       r2 = 0, rsids = NULL, overwrite = FALSE,
                       progress = TRUE, verify = FALSE, storage = c("float32", "int16_bitmap")) {
   storage <- match.arg(storage)
+  gprep_options <- names(formals(gbase::gprep))
+  if (!"window_cm" %in% gprep_options)
+    stop("prepareLD() requires a gbase release with genetic-distance LD (gprep window_cm).")
   build <- .gact_catalog_build(GAlist)
   if (length(build) != 1L || !build %in% c("GRCh37", "GRCh38"))
     stop("GAlist must specify GRCh37 or GRCh38.")
@@ -225,7 +251,7 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
     tag <- paste0("ld-", as.character(openssl::md5(key)))
   }
   if (storage == "int16_bitmap") {
-    if (!"storage" %in% names(formals(gbase::gprep)))
+    if (!"storage" %in% gprep_options)
       stop("Compact LD requires a gbase installation with int16_bitmap support.")
     settings$storage <- storage
     tag <- paste0(tag, ".int16")
@@ -298,26 +324,14 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
           any(file.exists(paste0(ld_prefix, c(".markers.tsv", ".meta.txt", ".row_ptr.u64.bin",
                                               ".col_idx.u32.0based.bin", ".values.f32.bin", ".offsets.u64.bin", ".bitmap.bin", ".values.i16.bin"))))))
         stop("Unverified sparse LD outputs already exist; use overwrite = TRUE to rebuild.")
-      # Reuse the existing gsuite indexed reader. Its metadata columns stay
-      # disk-backed. The BED already uses the database effect allele.
-      # Content-address the immutable index so changed panels cannot reuse it.
-      index_key <- as.character(openssl::md5(paste(unlist(hashes[c("bed", "bim", "fam")]), collapse = "")))
-      index_dir <- file.path(directory, paste0("g1000_", tolower(population), ".metadata-", index_key))
-      if (dir.exists(index_dir)) {
-        if (progress) message(population, ": reopening indexed reference metadata")
-        gl <- gbase::open_mapped_Glist(index_dir)
-      } else {
-        if (progress) message(population, ": building reference metadata index once")
-        gl <- gbase::gprep_mapped(bedfiles = inputs[["bed"]],
-          bimfiles = inputs[["bim"]], famfiles = inputs[["fam"]],
-          out_dir = index_dir, study = paste("1000G", population))
-      }
+      panel <- .gact_open_ld_panel(inputs, hashes, directory, population, progress)
+      gl <- panel$Glist
       if (progress) message(population, ": computing sparse LD and scores (", window_cm,
                             " cM, minimum r^2 ", r2, ")")
       if (overwrite) invisible(gc())
       args <- list(Glist = gl, task = "sparseld", rsids = rsids, window_cm = window_cm,
-        r2 = r2, out_prefix = ld_prefix, overwrite = overwrite, nthreads = nthreads,
-        progress = progress)
+        r2 = r2, out_prefix = ld_prefix, overwrite = overwrite, nthreads = nthreads)
+      if ("progress" %in% gprep_options) args$progress <- progress
       if (storage == "int16_bitmap") args$storage <- storage
       gl <- do.call(gbase::gprep, args)
       gl$assembly <- build
@@ -337,7 +351,7 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
         stop("Cannot save the sparse LD descriptor.")
       sidecars <- vapply(gl$sparseLD$metadata_storage, function(x)
         if (is.null(x)) "" else x$path, character(1L))
-      index_files <- list.files(index_dir, recursive = TRUE, full.names = TRUE)
+      index_files <- panel$index_files
       files <- c(unlist(gl$ldfiles, use.names = FALSE), sidecars[nzchar(sidecars)], descriptor, index_files)
       relative <- substring(normalizePath(files, winslash = "/", mustWork = TRUE),
                             nchar(normalizePath(directory, winslash = "/", mustWork = TRUE)) + 2L)
@@ -403,6 +417,9 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
 #' @export
 prepareLDSC <- function(GAlist, ancestry = "EUR", nthreads = 1L, hm3_rsids = NULL,
                         overwrite = FALSE) {
+  gprep_options <- names(formals(gbase::gprep))
+  if (!all(c("window_cm", "annotation", "powers", "corrected") %in% gprep_options))
+    stop("prepareLDSC() requires a gbase release with genetic-distance annotation LD scores.")
   ancestry <- match.arg(ancestry, c("EUR", "AFR", "EAS", "SAS", "AMR"))
   build <- .gact_catalog_build(GAlist)
   if (length(build) != 1L || !build %in% c("GRCh37", "GRCh38"))
@@ -474,7 +491,7 @@ prepareLDSC <- function(GAlist, ancestry = "EUR", nthreads = 1L, hm3_rsids = NUL
       }
     }, finally = close(out))
     args <- list(bedfiles = paste0(tmp, ".bed"), famfiles = files[["fam"]], nthreads = nthreads)
-    if ("companion" %in% names(formals(gbase::gprep))) args["companion"] <- list(NULL)
+    if ("companion" %in% gprep_options) args["companion"] <- list(NULL)
     gl <- do.call(gbase::gprep, args)
     cm <- gl$map[[1L]]
     if (any(!is.finite(cm)) || is.unsorted(cm) || (len > 1 && cm[1L] == cm[len]))
@@ -630,9 +647,11 @@ prepareLDSC <- function(GAlist, ancestry = "EUR", nthreads = 1L, hm3_rsids = NUL
 #' The function reads in precomputed LD score files for the selected ancestry and version, extracts the LD scores, and returns them as a named vector. If the `rsids` argument is provided, the returned vector will only include LD scores for the specified rsIDs.
 #'
 #' @examples
+#' \dontrun{
 #' # Example usage:
 #' GAlist <- list(dirs = c(marker = "/path/to/marker/files"))
 #' ldscores <- getLDscores(GAlist, ancestry = "EUR", version = "HapMap3", rsids = c("rs123", "rs456"))
+#' }
 #'
 #' @export
 #'
@@ -773,6 +792,20 @@ writeMarkerStat <- function(GAlist, out_dir = NULL, stat = "z", progress = TRUE)
     stop("stat must be \"z\".", call. = FALSE)
   if (!identical(progress, TRUE) && !identical(progress, FALSE))
     stop("progress must be TRUE or FALSE.", call. = FALSE)
+  gstat <- if ("gstat" %in% names(GAlist$dirs)) GAlist$dirs[["gstat"]]
+  if (length(gstat) && dir.exists(gstat)) {
+    default <- .gact_gwas_output_path(file.path(gstat, "matrix"))
+    if (is.null(out_dir) || (is.character(out_dir) && length(out_dir) == 1L &&
+        !is.na(out_dir) && nzchar(out_dir) &&
+        identical(.gact_gwas_path_key(default),
+                  .gact_gwas_path_key(.gact_gwas_output_path(path.expand(out_dir)))))) {
+      guard <- .gact_gwas_guard(gstat)
+      on.exit(.Call(C_gact_gwas_unlock, guard), add = TRUE)
+      .gact_recover_gwas(gstat, import = FALSE)
+      .gact_assert_study_snapshot(file.path(gstat, "GWAS_information.csv"),
+                                  as.character(GAlist[["study"]]$id), GAlist[["study"]])
+    }
+  }
 
   valid_ids <- function(x) is.character(x) && length(x) > 0L &&
     !anyNA(x) && all(nzchar(x)) && !anyDuplicated(x)
@@ -852,7 +885,7 @@ writeMarkerStat <- function(GAlist, out_dir = NULL, stat = "z", progress = TRUE)
     stop("The Z matrix output directory already exists.", call. = FALSE)
   stage <- tempfile(".gact-z-", tmpdir = parent)
   if (!dir.create(stage)) stop("Cannot create the Z matrix staging directory.", call. = FALSE)
-  on.exit(unlink(stage, recursive = TRUE))
+  on.exit(unlink(stage, recursive = TRUE), add = TRUE, after = FALSE)
   region_files <- .stage_ld_regions(GAlist, stage)
   assembly <- if (any(nzchar(region_files))) GAlist$assembly else ""
   without_ld <- !ancestry %in% panels

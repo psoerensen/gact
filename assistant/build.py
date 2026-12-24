@@ -7,10 +7,11 @@ import argparse
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = {
     'ingest': ('Ingest GWAS data', 'Help me ingest and validate new GWAS summary statistics using documented gact workflows.'),
+    'database': ('Manage a gact database', 'Help me open, check or inventory a gact database and find the reference and recipe resources I need.'),
     'annotations': ('Add biological annotations', 'Help me add or manage biological annotations in gact, checking provenance and available import interfaces.'),
-    'analyze': ('Analyze genomic data', 'Help me plan a reproducible genomic analysis using gact data and annotations with the appropriate gsuite analysis packages, including biological interpretation.'),
+    'analyze': ('Analyze genomic data', 'Help me plan and interpret a reproducible analysis using gact data and documented R methods.'),
     'extend': ('Extend gact', 'Help me prepare a gact bug, feature, database, workflow or documentation contribution.'),
-    'report-a-bug-or-suggest-a-feature': ('Report a bug or suggest a feature', 'Help me prepare a bug report or feature request for gact or the relevant gsuite package, with a reviewable summary and the existing gtools submission guidance.'),
+    'report-a-bug-or-suggest-a-feature': ('Report a bug or suggest a feature', 'Help me prepare a reviewable bug report or feature request for gact.'),
 }
 
 
@@ -32,20 +33,16 @@ a{color:#07558c}button,.button{font:inherit;display:inline-block;padding:.5rem .
 pre{white-space:pre-wrap;overflow-wrap:anywhere}button:focus-visible,a:focus-visible{outline:3px solid #b45b00;outline-offset:3px}
 </style><script src="assistant/launch.js" defer></script></head><body><main>
 <p><a href="./">gact documentation</a></p><h1>gact AI assistant</h1>
-<p>One assistant, four scientific and development tasks, plus bug reports and feature requests. Continue across tasks in the same conversation.</p>
-<p>Use gact to acquire, organize and annotate genomic data, and the
-<a href="https://psoerensen.github.io/gtools/gsuite/tutorials.html">gsuite ecosystem</a>
-for statistical analyses. Check package availability and method-specific limitations.</p>
+<p>Get help with gact databases, GWAS ingestion, annotations, scientific analyses
+and development. Continue across tasks in the same conversation.</p>
 <p>Use synthetic examples and non-identifying summaries. Do not upload confidential or individual-level research data or credentials.</p>
 <p>ChatGPT opens with shared instructions and your selected task ready. Review and press Send.
-Conversations stay in your own AI account under your provider's policies; they are not automatically sent to gtools or gact maintainers.</p>
+Conversations stay in your AI account under your provider's policies.</p>
 ''' + '\n'.join(cards) + '''
 <h2>Review and submit a request</h2>
-<p>The assistant prepares a summary for your review. Follow the existing
-<a href="https://psoerensen.github.io/gtools/support.html">gtools submission and tracking guidance</a>
-for the current service availability, approved access and mailbox verification requirements.
-You can also use that guidance to submit directly without AI. Drafting here does not
-save or submit a request or launch development; maintainers choose which requests to address.</p>
+<p>The assistant prepares a draft for your review. Check the
+<a href="https://github.com/psoerensen/gact/issues">gact issue tracker</a>
+for existing reports and submit the draft when you are ready.</p>
 <h2>Use another AI platform</h2>
 <p>Use a Copy prompt button and paste into your own AI conversation. If sign-in interrupts the ChatGPT prefill, use the same route.</p>
 <p id="copy-status" role="status" aria-live="polite"></p>

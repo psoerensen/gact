@@ -10,6 +10,10 @@ For GRCh38, install the prepared AFR, AMR, EAS, EUR and SAS panels.
 GAlist <- gact::downloadDB(GAlist, what = "1000G")
 ```
 
+The five GRCh38 archives total about 1.58 GB before extraction. Reserve
+additional space for the extracted panels, the marker catalog and LD files.
+[Published panel sizes and provenance](https://doi.org/10.5281/zenodo.24292610)
+
 The GRCh37 database also supports bundled EUR and EAS LD regions.
 [1000 Genomes panel tutorial](../Document/Process_1000G.html)
 
@@ -21,6 +25,10 @@ ancestry you need.
 ```r
 GAlist <- gact::prepareLD(GAlist, ancestry = "EUR")
 ```
+
+The published gbase 0.1.14 release supports genetic-distance windows and
+mapped reference readers. For large panels the mapped reader keeps BIM and
+FAM metadata on disk. [Install gbase for LD preparation](reference.html#install_gsuite)
 
 See the references for [LD preparation](reference.html#prepareld),
 [HapMap3 regression scores](reference.html#prepareldsc) and

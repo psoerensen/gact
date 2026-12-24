@@ -19,8 +19,8 @@ and [raw-file ingestion](../guide/reference.html#ingeststatdb).
 ## Import a prepared recipe
 
 Use the GRCh38 `GAlist` from [Getting started](../guide/getting-started.html#open-your-database).
-This accession uses the
-[prepared GenomeDK recipes](../guide/gwas.html#start-with-prepared-recipes).
+This accession uses the [prepared GenomeDK recipes](../guide/gwas.html#start-with-prepared-recipes).
+For a local installation, obtain the matching verified JSONs and their index.
 
 ```{r prepared-recipe}
 GAlist <- gact::ingestGWAS(GAlist, "GCST90274421")
@@ -30,8 +30,9 @@ Check `GAlist$ingest_report` for import status and issues.
 
 ## Import a local summary-statistics file
 
-Use [inspectGWAS()](../guide/reference.html#inspectgwas) to review file mappings
-when you need a new recipe.
+Use [inspectGWAS()](../guide/reference.html#inspectgwas) to review a local file.
+Use the [scan workflow](../guide/gwas.html#prepare-a-new-recipe) for selected
+GWAS Catalog studies.
 
 <details>
 <summary>Worked example for the GRCh37 HbA1c release</summary>

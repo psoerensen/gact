@@ -3,11 +3,14 @@
 import argparse
 from html import escape
 from html.parser import HTMLParser
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 from urllib.parse import unquote, urlsplit
+
+from catalog import catalogues, csv_outputs, render_catalogues
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +19,7 @@ REPO = "https://github.com/psoerensen/gact"
 PAGES = {
     "getting-started": "Getting started",
     "database": "Database",
+    "inventory": "Inventories",
     "gwas": "GWAS summary statistics",
     "reference-data": "Genomic reference data",
     "annotations": "Biological annotations",
@@ -75,7 +79,22 @@ def markdown(text, pandoc):
         [pandoc, "--from=gfm", "--to=html5", "--no-highlight", "--wrap=none"],
         input=text, capture_output=True, check=True, encoding="utf-8",
     )
-    return result.stdout
+    return result.stdout.replace(
+        "<table>", '<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>'
+    ).replace("</table>", "</table></div>")
+
+
+def checked_pandoc(path):
+    if not path and os.environ.get("RSTUDIO_PANDOC"):
+        path = shutil.which("pandoc", path=os.environ["RSTUDIO_PANDOC"])
+    path = path or shutil.which("pandoc")
+    expected = (SOURCE / "pandoc-version.txt").read_text(encoding="utf-8").strip()
+    if not path:
+        raise SystemExit(f"Use Pandoc {expected}. Pass --pandoc or set RSTUDIO_PANDOC.")
+    first_line = subprocess.check_output([path, "--version"], encoding="utf-8").splitlines()[0]
+    if first_line != f"pandoc {expected}":
+        raise SystemExit(f"Use Pandoc {expected} for the site snapshot. Found {first_line}.")
+    return path
 
 
 def reference():
@@ -159,18 +178,23 @@ def check_legacy_links():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pandoc", default=shutil.which("pandoc"))
+    parser.add_argument("--pandoc", help="Pandoc executable. Defaults to RSTUDIO_PANDOC or PATH.")
     parser.add_argument("--check", action="store_true", help="Check generated files and local links.")
     args = parser.parse_args()
-    if not args.pandoc:
-        parser.error("Pandoc is required. Set PATH or pass --pandoc.")
+    pandoc = checked_pandoc(args.pandoc)
+    data = catalogues()
     home = (SOURCE / "home.html").read_text(encoding="utf-8")
     outputs = {"index.html": layout("Genomic Association of Complex Traits", home.strip(), "index.html")}
     for slug, title in PAGES.items():
         path = f"guide/{slug}.html"
         source = reference() if slug == "reference" else (SOURCE / "pages" / f"{slug}.md").read_text(encoding="utf-8")
-        body = f'<main id="content" class="shell guide"><article>\n<h1>{escape(title)}</h1>\n{markdown(source, args.pandoc)}</article></main>'
+        content = markdown(source, pandoc)
+        if slug == "inventory":
+            content += render_catalogues(data)
+        body = f'<main id="content" class="shell guide"><article>\n<h1>{escape(title)}</h1>\n{content}</article></main>'
         outputs[path] = layout(title, body, path)
+    pages = [ROOT / path for path in outputs]
+    outputs.update(csv_outputs(data))
     for name, source in outputs.items():
         path = ROOT / name
         if args.check:
@@ -180,12 +204,11 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(source, encoding="utf-8", newline="\n")
     if args.check:
-        pages = [ROOT / path for path in outputs]
         pages.extend((ROOT / "Document").glob("*.html"))
         pages.append(ROOT / "help.html")
         check_links(pages)
         check_legacy_links()
-        print(f"Checked {len(outputs)} generated guide pages and local links in {len(pages)} pages.")
+        print(f"Checked {len(outputs)} generated files and local links in {len(pages)} pages.")
 
 
 if __name__ == "__main__":

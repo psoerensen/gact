@@ -18,5 +18,5 @@ Data frame with Symbol, Ensembl Gene Id, Description, Type, Chr, Start and End c
 Requests human gene records by symbol or Ensembl gene ID and assembles a table.
 }
 \details{
-Makes one network request per identifier through the existing lookup helpers, requiring httr GET/content helpers and JSON parsing. Supply at least one identifier input; responses are not cached.
+Supply at least one identifier input. The helper sends one request per identifier.
 }

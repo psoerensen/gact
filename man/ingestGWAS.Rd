@@ -33,7 +33,8 @@ the marker backbone is below this value. Defaults to 0.}
 \value{
 With \code{import = TRUE}, invisibly returns the updated GAlist. Its
 \code{ingest_report} contains the per-study status, local IDs and QC counts
-for this call. With \code{import = FALSE}, returns the readiness report directly.
+for this call. Import issues and warnings are surfaced in a console message.
+With \code{import = FALSE}, returns the readiness report directly.
 }
 \description{
 Reads recipes.tsv and uses selected verified JSON recipes as the source of study

@@ -43,3 +43,20 @@ test_that("Shiny downloads the descriptor after successful ingestion", {
     expect_identical(tools::md5sum(galist_path), original_md5)
   })
 })
+
+test_that("legacy application and table widgets construct with namespace imports", {
+  app <- shinyAppsDB(list(study = list(id = "GWAS1")), what = "test")
+  expect_s3_class(app, "shiny.appobj")
+  expect_s3_class(createDT(data.frame(marker = "rs1")), "datatables")
+})
+
+test_that("annotation lookups retain their response fields without attached HTTP packages", {
+  local_mocked_bindings(.gact_lookup_text = function(url, content_type = NULL) {
+    if (grepl("interaction_partners", url, fixed = TRUE)) return("score\n900\n")
+    if (grepl("/lookup/id/", url, fixed = TRUE)) return('{"error":"unknown ID"}')
+    '{"id":"ENSG1","description":"Example","biotype":"protein_coding","seq_region_name":"1","start":10,"end":20}'
+  }, .package = "gact")
+  expect_identical(getGeneDB("GENE"), c("GENE", "ENSG1", "Example", "protein_coding", "1", "10", "20"))
+  expect_identical(unname(unlist(getGeneInfo(ensg = "unknown"))), c("unknown", rep(NA_character_, 6L)))
+  expect_equal(getInteractionsDB("ENSG1")$score, 900)
+})

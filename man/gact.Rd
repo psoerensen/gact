@@ -16,7 +16,8 @@ gact(
 \arguments{
 \item{GAlist}{A list object providing information and infrastructure of the gact database.}
 
-\item{version}{Database release, \code{"hsa.GRCh37.0.0.1"} or \code{"hsa.GRCh38.0.0.1"}.}
+\item{version}{Database release, \code{"hsa.GRCh37.0.0.1"} or \code{"hsa.GRCh38.0.0.1"}.
+Omit for \code{task = "createSets"} with an existing descriptor.}
 
 \item{task}{\code{"download"} installs a published release. \code{"build"} creates a
 new release with marker and annotation sets. \code{"createSets"} builds sets
