@@ -1,58 +1,49 @@
 ---
 title: "Polygenic scoring (PGS) using summary statistics from PGS catalog and biological pathway information"
 author: "Peter Sørensen"
-date: "`r Sys.Date()`"
 output:
   html_document: default
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
-## Introduction
-The Polygenic Score (PGS) Catalog is an open database that curates polygenic scores (PGS) for various traits and diseases ([PGS Catalog](https://www.pgscatalog.org)). It provides standardized information on PGS development, validation, and performance, allowing researchers to access and compare scores across studies.
+Apply published PGS Catalog weights to a prepared genotype panel.
 
-In this tutorial we show how to download marker summary statistics from PGS Catalog, compute polygenic score, and combine it with data from gact database.
+## Apply a published score
 
-<br>
+Reuse the EAS `Glist` prepared as in
+[1000 Genomes preparation](Process_1000G.html#open-the-eur-genotypes).
+Put the [PGS003725 scoring file](https://ftp.ebi.ac.uk/pub/databases/spot/pgs/scores/PGS003725/ScoringFiles/PGS003725.txt.gz)
+in your working directory and check that its coordinates match the reference
+build. Use the build-matched scoring file when builds differ.
 
-#### Compute polygenic scores based on summary statistics from PGC catalog
-```{r, include=TRUE, eval=FALSE}
-# Load libraries
-library(gbase)
-library(gscore)
-library(data.table)
-library(gact)
-
-# Load GAlist
-GAlist <- readRDS(file="C:/Users/gact/hsa.0.0.1/GAlist_hsa.0.0.1.rds")
-
-# Load Glist with information on 1000G matched to the ancestry of GWAS data
-Glist <- readRDS(file.path(GAlist$dirs["marker"],"Glist_1000G_eas_filtered.rds"))
-
-# Get marker summary statistics directly from PGS
-stat <- fread("https://ftp.ebi.ac.uk/pub/databases/spot/pgs/scores/PGS003725/ScoringFiles/PGS003725.txt.gz",data.table=F, skip=14)
-
-# Check column names, add marker column, and rename columns in stat object
-stat$marker <- paste(stat[,"chr_name"],stat[,"chr_position"],stat[,"effect_allele"],stat[,"other_allele"],sep="_")
-stat <- stat[, c("marker", "chr_name", "chr_position", "effect_allele", "other_allele", "effect_weight")]
-colnames(stat) <- c("marker", "chr", "pos", "ea", "nea", "b")
-
-# Check and align summary statistics based on marker information in Glist
-stat$chr <- as.character(stat$chr)
-stat <- checkStat(Glist=Glist, stat=stat)
-
-# Compute polygenic scores
-pgs <- gscore(Glist = Glist, stat = stat)
-head(pgs$scores)
-
-# Extract marker sets derived from KEGG pathways
-sets <- getMarkerSets(GAlist = GAlist, feature = "KEGG")
-sets <- mapSets(lapply(sets, unique), rsids=stat$rsids, index=FALSE)
-sets <- sets[lengths(sets)>0]
-
-# Compute polygenic scores for KEGG pathways
-pgs <- gscore(Glist=Glist, stat=stat, sets=sets)
-head(pgs$scores)
+```{r catalog-score}
+weights <- data.table::fread("PGS003725.txt.gz", skip = "chr_name")
+stat <- with(weights, data.frame(chr = as.character(chr_name), pos = chr_position,
+                                ea = effect_allele, nea = other_allele, b = effect_weight))
+stat$rsids <- with(stat, paste(chr, pos, ea, nea, sep = "_"))
+stat <- gbase::checkStat(Glist, stat)
+frequencies <- setNames(unlist(Glist$af), unlist(Glist$rsids))
+stat$eaf <- unname(frequencies[stat$rsids])
+pgs <- gscore::gscore(Glist = Glist, stat = stat)
 ```
+
+`checkStat()` matches markers and orients weights to the reference alleles.
+The scoring file supplies effect weights. Frequencies from the scoring panel
+are used for dosage imputation, and the resulting scores are standardised
+across the panel.
+
+## Score pathways
+
+Use the `GAlist` from [Getting started](../guide/getting-started.html#open-your-database). Use the same
+weights and reference to score markers within KEGG pathways.
+
+```{r catalog-pathways}
+sets <- gact::getMarkerSets(GAlist, "KEGG", rsids = stat$rsids)
+pgs <- gscore::gscore(Glist = Glist, stat = stat, sets = sets)
+```
+
+See `help("gscore", package = "gscore")` for score scaling, missing markers
+and set coverage.

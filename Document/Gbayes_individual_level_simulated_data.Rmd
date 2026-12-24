@@ -9,7 +9,7 @@ output:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=TRUE, eval=FALSE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
 ## Introduction
@@ -21,40 +21,20 @@ historical eight-fit comparison are in the
 Use **gbayes 0.1.5 or later** and a compatible gbase installation.
 This page shows a runnable recipe; rendering does not fit the models.
 
+
 ## Prepare the data
 
-Set the working directory to an existing folder of your choice. Download the
-same panel, corrected marker map and phenotype used in the
-[linear and mixed models example](Glma_linear_and_mixed_models_simulated_data.html).
+Reuse `Glist` and `y` from
+[the simulated panel setup](Glma_linear_and_mixed_models_simulated_data.html#prepare-the-data).
 
 ```{r prepare}
-library(gbase)
-library(gbayes)
-
-setwd("C:/Users/Projects/Examples")
-url <- "https://github.com/psoerensen/qgdata/raw/main/simulated_human_data/"
-base <- "https://psoerensen.github.io/gact/Document/glma-simulated-data/"
-download.file(paste0(url, "human.bed"), "human.bed", mode="wb")
-download.file(paste0(base, "human.bim"), "human.bim")
-download.file(paste0(url, "human.fam"), "human.fam")
-
-Glist <- gprep(study="Simulation", bedfiles="human.bed",
-  bimfiles="human.bim", famfiles="human.fam")
-rsids <- gfilter(Glist=Glist, excludeMAF=0.05, excludeMISS=0.05,
-  excludeCGAT=TRUE, excludeINDEL=TRUE, excludeDUPS=TRUE,
-  excludeHWE=1e-12, excludeMHC=FALSE)
-Glist <- gprep(study="Simulation", bedfiles="human.bed", rsids=rsids)
-
-phenotypes <- read.csv(paste0(base, "example-phenotypes.csv"),
-  colClasses=c("character", "numeric"))
-y <- setNames(phenotypes$phenotype, phenotypes$id)
-data <- data.frame(id=Glist$ids, phenotype=as.numeric(y[Glist$ids]))
+data <- data.frame(id = Glist$ids, phenotype = unname(y[Glist$ids]))
 ```
 
 ## Fit BayesC
 
 ```{r bayesc}
-fit_c <- gbayes(data=data, Glist=Glist, trait="phenotype", method="bayesc")
+fit_c <- gbayes::gbayes(data = data, Glist = Glist, trait = "phenotype", method = "bayesc")
 fit_c
 ```
 
@@ -63,7 +43,7 @@ They use two reproducible chains, 1000 burn-in and 2000 sampling sweeps,
 thinning by five and full marker sweeps. Starting variances use the observed
 phenotype variance; they do not use the known number of causal markers.
 The phenotype is centred internally without rescaling, so estimates retain
-its original units. These are starting settings, not a convergence guarantee.
+its original units. Review convergence diagnostics for each fit.
 
 ## Inspect posterior summaries
 
@@ -88,8 +68,7 @@ from the variance of scores calculated using posterior mean marker effects.
 ## Fit BayesR
 
 ```{r bayesr}
-fit_r <- gbayes(data=data, Glist=Glist, trait="phenotype", method="bayesr")
-fit_r
+fit_r <- gbayes::gbayes(data = data, Glist = Glist, trait = "phenotype", method = "bayesr")
 fit_r$posterior
 ```
 
@@ -113,16 +92,6 @@ and mixture quantities separately. The
 [advanced investigation](Gbayes_individual_level_simulated_data_advanced.html#investigation-prediction-agreement-and-sampling-diagnostics)
 shows why stable predictions can coexist with poor parameter mixing.
 
-## Optional scheduling during burn-in
 
-```{r scheduled}
-fit_scheduled <- gbayes(data=data, Glist=Glist, trait="phenotype",
-  method="bayesc",
-  control=list(marker_schedule=list(enabled=TRUE, burnin_only=TRUE)))
-fit_scheduled$posterior
-```
-
-Posterior sampling still visits every marker. Compare diagnostics before
-interpreting differences between fits. The simulated independent-marker
-panel illustrates the variance decomposition; it does not validate realistic
-population LD.
+See `help("gbayes", package = "gbayes")` for sampler controls and optional
+burn-in scheduling.

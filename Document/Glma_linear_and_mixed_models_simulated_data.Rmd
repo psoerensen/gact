@@ -7,7 +7,7 @@ output:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=TRUE, eval=FALSE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
 <style>
@@ -17,77 +17,47 @@ thead { background: #f3f6f8; }
 tbody tr:nth-child(even) { background: #f8fafb; }
 </style>
 
-## Introduction
-
-This example uses **glma** to fit linear regression and two LOCO mixed-model
-association methods to the simulated-human panel from the
-[fine-mapping example](Finemapping_bayesian_linear_regression_simulated_data.html).
-The recorded analysis uses 5,000 individuals, 37,991 filtered markers on
-22 chromosomes and one simulated phenotype with four causal markers.
+Fit linear regression and leave-one-chromosome-out (LOCO) mixed models to
+a simulated phenotype. The recorded analysis uses 5,000 individuals, 37,991
+filtered markers and four causal markers.
 
 ## Prepare the data
 
-Choose an existing working directory. Download the simulated PLINK files,
-prepare Glist and apply the usual marker filters. Use gbase 0.1.1 or later and
-a compatible [glma installation](https://psoerensen.github.io/gtools/gsuite/docs/source-package-repository.html).
-The example supplies a BIM file with 13 invalid genetic-map values corrected;
-marker identities, positions, alleles and BED genotypes are unchanged.
+Save these four files together. The supplied BIM corrects 13 invalid genetic
+map entries while preserving marker identities, positions, alleles and genotypes.
+
+- [BED](https://github.com/psoerensen/qgdata/raw/main/simulated_human_data/human.bed)
+- [Corrected BIM](glma-simulated-data/human.bim)
+- [FAM](https://github.com/psoerensen/qgdata/raw/main/simulated_human_data/human.fam)
+- [Phenotypes](glma-simulated-data/example-phenotypes.csv)
 
 ```{r prepare}
-library(gbase)
-library(glma)
+panel_dir <- "path/to/simulated-panel"
+bed <- file.path(panel_dir, "human.bed")
+Glist <- gbase::gprep(study = "Simulation", bedfiles = bed)
+rsids <- gbase::gfilter(Glist, maf = 0.05)
+Glist <- gbase::gprep(study = "Simulation", bedfiles = bed, rsids = rsids)
 
-setwd("C:/Users/Projects/Examples")
-url <- "https://github.com/psoerensen/qgdata/raw/main/simulated_human_data/"
-base <- "https://psoerensen.github.io/gact/Document/glma-simulated-data/"
-
-# Download the simulated genotype data.
-download.file(paste0(url, "human.bed"), "human.bed", mode="wb")
-download.file(paste0(base, "human.bim"), "human.bim")
-download.file(paste0(url, "human.fam"), "human.fam")
-
-# Prepare Glist and filter markers.
-Glist <- gprep(study="Simulation", bedfiles="human.bed",
-  bimfiles="human.bim", famfiles="human.fam")
-rsids <- gfilter(Glist, maf=0.05, missing=0.05, hwe=1e-12,
-  ambiguous=TRUE, indels=TRUE, mhc=FALSE)
-Glist <- gprep(study="Simulation", bedfiles="human.bed", rsids=rsids)
-
-# Load the example phenotype.
-phenotypes <- read.csv(paste0(base, "example-phenotypes.csv"),
-  colClasses=c("character", "numeric"))
+phenotypes <- read.csv(file.path(panel_dir, "example-phenotypes.csv"),
+                       colClasses = c("character", "numeric"))
 y <- setNames(phenotypes$phenotype, phenotypes$id)
 ```
 
-Named phenotypes are aligned to the Glist individuals. The package adds an
-intercept; optional fixed covariates can be supplied as `covariates=X`, with
-sample IDs as row names and no intercept column. These fits read BED genotypes directly and require
-no sparse LD or regional eigensystems.
+Reuse `Glist` and `y` in the [individual-level BayesC and BayesR tutorial](Gbayes_individual_level_simulated_data.html)
+and the [simulated fine-mapping tutorial](Finemapping_bayesian_linear_regression_simulated_data.html).
 
 ## Fit linear regression and LOCO models
 
 ```{r fit-methods}
-# Ordinary linear regression.
-linear <- glma(y, Glist, method="linear", threads=4)
-
-# Gaussian/ridge background.
-gaussian <- glma(y, Glist, method="infinitesimal_loco", threads=4)
-
-# Select a ridge/elastic prior using held-out phenotypes.
-prior <- glma(y, Glist, method="prior_selected_loco", threads=4)
-
+linear <- glma::glma(y, Glist, method = "linear")
+gaussian <- glma::glma(y, Glist, method = "infinitesimal_loco")
+prior <- glma::glma(y, Glist, method = "prior_selected_loco")
 head(gaussian$associations)
-gaussian$fit[c("selected_prior", "genetic_variance", "residual_variance")]
-prior$fit$selected_prior
 ```
 
-LOCO means leave one chromosome out: the background for each marker excludes
-its chromosome. Both LOCO methods use an approximate RHE/Monte Carlo variance
-procedure and hold the fitted variance parameters fixed for chromosome refits.
-Their association statistics are scaled residual-offset chi-square tests;
-the returned effects and standard errors describe those tests.
-See the [glma workflow guide](https://psoerensen.github.io/gtools/gsuite/docs/glma-workflow.html#account-for-a-genomic-background-with-loco)
-for the estimation procedure and diagnostics.
+The background for each marker excludes its chromosome. Both LOCO methods
+estimate variance parameters before the chromosome refits and return
+scaled residual-offset chi-square tests.
 
 ## Association results
 
@@ -102,27 +72,15 @@ calibration and complete source-package qualification remain open.
 
 ## Several genetic background components
 
-Supply each chromosome as a named marker set. The model fits one variance
-component per chromosome:
-
 ```{r components}
-sets <- getChromosomeSets(Glist)
-
-components <- glma(y, Glist, sets=sets,
-  method="infinitesimal_loco", threads=4)
-components$fit$components
-
-component_prior <- glma(y, Glist, sets=sets,
-  method="prior_selected_loco", threads=4)
-component_prior$fit$components
+sets <- gbase::getChromosomeSets(Glist)
+fit <- glma::glma(y, Glist, sets = sets, method = "infinitesimal_loco")
+fit$fit$components
 ```
 
-The groups enter one joint background model. Prior-selected LOCO chooses one
-prior family across groups with separate variance scales. For real data, define
-groups independently of the observed phenotype. This interface uses prepared
-genotypes and supports at most 32 components, including background.
-The [component guide](https://psoerensen.github.io/gtools/gsuite/docs/glma-workflow.html#fit-several-genetic-background-components)
-describes the approximate variance estimator and LOCO normalizations.
+For real data, define groups independently of the observed phenotype.
+See the [glma workflow reference](https://psoerensen.github.io/gtools/gsuite/docs/glma-workflow.html)
+for covariates, components, diagnostics and fit controls.
 
 ## Time and memory
 

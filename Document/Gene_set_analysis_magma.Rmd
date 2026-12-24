@@ -1,112 +1,39 @@
 ---
 title: "GSEA using BLR model derived gene-level statistics and MAGMA"
 author: "Peter Sørensen"
-date: "`r Sys.Date()`"
 output:
   html_document: default
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
-## Introduction
-The MAGMA (Multi-marker Analysis of Genomic Annotation) approach is a widely used gene set test that leverages a linear regression framework to evaluate gene sets' collective impact on a trait. By aggregating marker-level association statistics within each gene and adjusting for linkage disequilibrium (LD), MAGMA produces gene-level statistics. In the model, gene-level statistics are the dependent variable, while gene sets (indicated by a binary membership matrix) are independent variables. Regression coefficients reveal each gene set's association strength with traits, with significance assessed via standard tests. Gene-level statistics can be computed using $T_{BLR}$ (BLR model-based), $T_{CT}$ (clumping and thresholding), and $T_{SVD}$ (eigenvalue-decomposition of the LD matrix). Workflow of the marker set tests implemented are shown in the figure below. (1) Get GWAS summary statistics data from genotypes and phenotypes. (2) Calculate gene-level statistics using different methods. (3) Create gene sets based on biological gene sets. (4) Design matrix to link genes to gene sets. (5) Combine gene sets and adjusted marker effects for genes to perform gene set test analysis using linear regression models.
-
-<br>
-
-<div style="text-align: center;">
+Use MAGMA-style regression to test whether a pathway is associated with
+higher gene-level scores.
 
 ![](../Images/BLR_MAGMA.png){width=75%}
-</div>
 
-<br>
+## Test pathways with BLR-derived gene scores
 
-This script facilitates advanced gene set analysis, integrating gene-marker sets and exploring gene-disease associations from text mining, knowledge bases, and experimental data. By combining gene-marker relationships, gene-level statistics, and gene-disease associations, it enables a comprehensive evaluation to interpret and validate genomic associations.
+Use the `GAlist` from the [published GRCh37 database](Download_and_install_gact_database.html). This example sums
+absolute posterior mean marker effects per gene using BLR2.
 
-<br>
-
-#### MAGMA gene set analysis using BLR derived gene-level statistics 
-```{r, include=TRUE, eval=FALSE}
-# Load libraries
-library(gbase)
-library(gsea)
-library(gact)
-library(data.table)
-
-# Load GAlist with information on gact database
-GAlist <- readRDS(file="C:/Users/gact/hsa.0.0.1/GAlist_hsa.0.0.1.rds")
-
-# Select study (note "BLR" refers to BLR derived marker assocation statistics)
-studyID <- "BLR2"
-
-# Get BLR marker-level statistics (i.e. posterior means of b, d and v)
-stat <- getMarkerStat(GAlist=GAlist, studyID=studyID)
-head(stat)
-
-# Extract gene-marker sets
-msets <- getMarkerSets(GAlist = GAlist, feature = "Genesplus")
-
-# Compute gene-level statistics from BLR marker-level statistics
-msets <- mapSets(sets=msets,rsids=stat$rsids,index=TRUE)
-
-# posterior mean marker effect
-bstat <- sapply(msets,function(x){sum(abs(stat$bm[x]))}) 
-
-# posterior mean marker inclusion probability
-dstat <- sapply(msets,function(x){sum(abs(stat$dm[x]))}) 
-
-# posterior mean marker variance
-vstat <- sapply(msets,function(x){sum(abs(stat$vm[x]))}) # posterior mean marker variance
-
-# Get gene sets for KEGG pathways
-sets <- getFeatureSets(GAlist = GAlist, feature="KEGG", minsets=50)
-
-# MAGMA based on linear model  using a joint test for features (default MAGMA method)
-fitB <- magma(stat=bstat, sets=sets, type="joint")
-fitD <- magma(stat=dstat, sets=sets, type="joint")
-fitV <- magma(stat=vstat, sets=sets, type="joint")
-head(fitB$pathways)
-head(fitD$pathways)
-head(fitV$pathways)
-
-# Bayesian MAGMA using Bayes R prior for regression effects
-fitB <- magma(stat=bstat, sets=sets, method="bayesR")
-fitD <- magma(stat=dstat, sets=sets, method="bayesR")
-fitV <- magma(stat=vstat, sets=sets, method="bayesR")
-head(fitB$pathways)
-head(fitD$pathways)
-head(fitV$pathways)
-
+```{r magma}
+stat <- gact::getMarkerStat(GAlist, "BLR2")
+genes <- gact::getMarkerSets(GAlist, "Genesplus", rsids = stat$rsids)
+effects <- setNames(stat$bm, stat$rsids)
+scores <- vapply(genes, function(ids) sum(abs(effects[ids])), numeric(1))
+sets <- gact::getFeatureSets(GAlist, "KEGG", minsets = 50)
+fit <- gsea::magma(scores, sets)
+head(fit$pathways)
 ```
 
-<br>
+For marker-level tests, use named marker scores with the corresponding
+[marker sets](../guide/reference.html#getmarkersets), such as GTEx eQTL
+or regulatory annotations. See `help("magma", package = "gsea")` for
+marginal tests and covariance options. This implementation uses gsea's
+regression engine.
 
-#### MAGMA marker set analysis leveraging GTEx eQTL marker sets 
-```{r, include=TRUE, eval=FALSE}
-# Extract marker sets derived from eQTLs
-sets <- getMarkerSets(GAlist = GAlist, feature = "GTExV8", threshold=0.01)
-
-# MAGMA based on linear model  using a joint test for features (default MAGMA method)
-fitGTEx <- magma(stat=setNames(stat$dm, stat$rsids), sets=sets, type="joint")
-head(fitGTEx$pathways)
-```
-
-<br>
-
-#### MAGMA marker set analysis leveraging regulatory marker sets from ENSEMBL 
-```{r, include=TRUE, eval=FALSE}
-# Extract marker sets derived from regulatory genomic features
-sets <- getMarkerSets(GAlist = GAlist, feature = "Regulatory Categories")
-
-# MAGMA based on linear model  using a joint test for features (default MAGMA method)
-fitREG <- magma(stat=setNames(stat$dm, stat$rsids), sets=sets, type="joint")
-head(fitREG$pathways)
-```
-
-The familiar `magma()` interface uses the existing competitive or Bayesian
-gsea engine with independent genes as its default working covariance.
-Joint Bayesian traits use independent residual trait errors by default;
-supply `sampling` for a different covariance model. This does not run the
-external MAGMA executable. Bayesian posterior coefficients and PIPs are in
-`fit$pathways`; inspect native chain diagnostics as well.
+See [Bayesian MAGMA](Gene_set_analysis_bayesian_magma.html) for pathway
+prioritisation using VEGAS gene scores.

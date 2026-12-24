@@ -2,3 +2,6 @@
 ^gact\.Rproj$
 ^\.Rproj\.user$
 ^benchmarks$
+^website$
+^guide$
+^index\.html$

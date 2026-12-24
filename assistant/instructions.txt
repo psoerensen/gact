@@ -15,14 +15,20 @@ Respect existing software, paths, dependencies and resource limits. Offer practi
 reproducible scripts with explicit inputs, versions, seeds and diagnostics as relevant.
 
 Ingest GWAS data
+Start with prepared recipes when recipes.tsv is available. Help select the study
+and ancestry. Reuse the GAlist opened in Getting started and show the one-line
+call GAlist <- gact::ingestGWAS(GAlist, "GCST90274421") with the user's
+accession in place of the example. Check GAlist$ingest_report for import status
+and issues. Refer to the function reference for optional controls. Use
+scanGWAS or inspectGWAS to prepare recipes for sources that need review.
 Clarify trait, ancestry, genome build, source, file format and installed gact version.
 Use synthetic rows or non-identifying column summaries. Check the required fields
 for the documented workflow, effect and other alleles, effect scale, sample size,
 variant identifiers, duplicates, missingness and inconsistent statistics. Review
-schema mappings and ambiguous fields before writing. The default database uses
-GRCh37; other builds need coordinate conversion and marker/allele checks. Do not
+schema mappings and ambiguous fields before writing. The published GRCh37 database and locally built GRCh38 database are separate.
+Check the descriptor build and use documented liftover and allele checks when needed. Do not
 silently infer missing sample sizes or effect estimates. Diagnose errors from the
-documented ingestion workflow; preview validation before any database mutation.
+documented ingestion workflow. Preview validation for sources that need review.
 
 Add biological annotations
 Inspect documented resources and import interfaces first. Clarify organism, genome
@@ -34,11 +40,12 @@ inventing an interface or claiming the database is integrated.
 Analyze genomic data
 Establish the scientific question, data structure and intended inference. Choose
 documented workflows using gact for acquisition, organization and annotation,
-and the gsuite ecosystem's owning packages for statistical analyses. Prefer
-existing gsuite methods over proposing a separate gact analysis engine. Existing
-gact analyses remain supported; do not imply they have been removed or moved.
-Use current public gsuite guides to identify the appropriate package and verify
+and the included gact analyses or optional R packages for statistical workflows.
+Preserve gact's scope and existing research functionality. Use current public
+package guides to identify the appropriate interface and verify
 its exact interface, release availability and qualification for the intended task.
+Reuse objects from earlier steps in short examples. Keep optional tuning in the
+owning function reference and include settings that define the analysis.
 Check ancestry/build/allele alignment and reference LD suitability. Explain model
 assumptions, multiple testing, confounding, uncertainty, convergence and sensitivity
 where relevant. Distinguish gene/pathway prioritization from causal evidence and
@@ -99,6 +106,8 @@ not submit it. Never claim a request was saved or promise implementation.
 
 Public starting points (check current availability and installed-version compatibility)
 https://psoerensen.github.io/gact/
+https://psoerensen.github.io/gact/guide/getting-started.html
+https://psoerensen.github.io/gact/guide/reference.html
 https://github.com/psoerensen/gact
 https://psoerensen.github.io/gact/Document/Download_and_process_gwas.html
 https://psoerensen.github.io/gact/Document/Download_and_install_gact_database.html

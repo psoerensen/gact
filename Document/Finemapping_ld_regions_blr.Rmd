@@ -7,12 +7,20 @@ output:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=TRUE, eval=FALSE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
-The [GWAS fine-mapping example](Finemapping_bayesian_linear_regression_real_data.html)
-shows the complete workflow: `getLDscores(Glist, chr="17")`,
-`createLDsets(ldscores=ldscores)` and `gmap(Glist=Glist, stat=stat, sets=sets, method="bayesC")`.
+Use the checked summary statistics (`stat`) from
+[GWAS fine-mapping](Finemapping_bayesian_linear_regression_real_data.html)
+and the matched EUR `Glist` with stored LD scores from
+[GRCh37 sparse LD preparation](Compute_sparseLD_1000G.html#reproduce-the-grch37-tutorial-reference).
 
-These marker sets are candidate regions. Use separately verified independent
-blocks when fitting a genome-wide block-eigen model.
+```{r ld-regions}
+ldscores <- gbase::getLDscores(Glist, chr = "17")
+sets <- gbase::createLDsets(ldscores)
+fit <- gmap::gmap(stat = stat, Glist = Glist, sets = sets, method = "bayesC")
+```
+
+The sets are candidate regions. Genome-wide block-eigen models require
+independently verified blocks. For region sizes and model settings, see
+`help("createLDsets", package = "gbase")` and `help("gmap", package = "gmap")`.

@@ -357,51 +357,28 @@ display: none;
 </div>
 
 
-<p>Use <strong>gbase</strong> to prepare a Glist that selects database
-markers through integer positions in the original BED files. Keep the
-original BED/BIM/FAM files.</p>
-<pre class="r"><code>library(gbase)
-library(gact)
-
-GAlist &lt;- readRDS(&quot;C:/Users/gact/hsa.0.0.1/GAlist_hsa.0.0.1.rds&quot;)
-GAlist &lt;- downloadDB(GAlist=GAlist, what=&quot;1000G&quot;)</code></pre>
-<p>Prepare and save one descriptor per ancestry. This applies the
-website’s database-availability selection, without adding another QC
-filter. Read marker IDs from BIM before preparation:
-<code>gprep()</code> computes genotype summaries from BED, so preparing
-the whole panel just to discover IDs performs an unnecessary scan and
-creates a potentially large intermediate descriptor.</p>
-<pre class="r"><code>nthreads &lt;- 1L  # Increase only to the number of cores available to this job.
-for (ancestry in c(&quot;eur&quot;, &quot;eas&quot;, &quot;sas&quot;)) {
-  prefix &lt;- file.path(GAlist$dirs[&quot;marker&quot;], paste0(&quot;g1000_&quot;, ancestry))
-  message(ancestry, &quot;: reading BIM marker IDs&quot;)
-  bim_ids &lt;- data.table::fread(paste0(prefix, &quot;.bim&quot;), header=FALSE,
-    select=2L, colClasses=&quot;character&quot;)[[1L]]
-  rsids &lt;- bim_ids[bim_ids %in% GAlist$rsids]
-  if (!length(rsids)) stop(&quot;No database markers in the &quot;, ancestry, &quot; panel&quot;)
-  message(ancestry, &quot;: preparing &quot;, length(rsids), &quot; selected markers&quot;)
-  print(system.time(Glist &lt;- gbase::gprep(study=paste(&quot;1000G&quot;, toupper(ancestry)),
-    bedfiles=paste0(prefix, &quot;.bed&quot;), bimfiles=paste0(prefix, &quot;.bim&quot;),
-    famfiles=paste0(prefix, &quot;.fam&quot;), rsids=rsids, nthreads=nthreads)))
-  message(ancestry, &quot;: saving descriptor&quot;)
-  print(system.time(saveRDS(Glist, file.path(GAlist$dirs[&quot;marker&quot;],
-    paste0(&quot;Glist_1000G_&quot;, ancestry, &quot;_filtered.rds&quot;)))))
-  rm(Glist, bim_ids, rsids)
-  gc(verbose=FALSE)
-  message(ancestry, &quot;: done&quot;)
-}</code></pre>
-<p>Preparation reads selected BED genotypes to compute counts and allele
-frequencies; it does not compute LD. Threading applies to the genotype
-count scan, not all metadata preparation. The stage messages distinguish
-preparation from the default gzip-compressed RDS write.
-<code>compress=FALSE</code> can make the latter faster at the cost of a
-larger descriptor file. Large-panel runtime also depends on storage
-throughput and memory pressure; small fixtures do not establish
-whole-genome performance.</p>
+<p>Use the <code>GAlist</code> from <a href="../guide/getting-started.html#open-your-database">Getting
+started</a>. Install the 1000 Genomes panels available for your
+database.</p>
+<pre class="r"><code>GAlist &lt;- gact::downloadDB(GAlist, what = &quot;1000G&quot;)</code></pre>
+<div id="open-the-eur-genotypes" class="section level2">
+<h2>Open the EUR genotypes</h2>
+<p>Use <code>Glist</code> for analyses that read reference genotypes.
+This selects markers present in the gact database. Use the prefix for
+the matching ancestry if it differs from EUR. Keep the corresponding
+BED, BIM and FAM files together.</p>
+<pre class="r"><code>prefix &lt;- file.path(GAlist$dirs[[&quot;marker&quot;]], &quot;g1000_eur&quot;)
+bim_ids &lt;- data.table::fread(paste0(prefix, &quot;.bim&quot;), header = FALSE,
+                             select = 2L, colClasses = &quot;character&quot;)[[1L]]
+Glist &lt;- gbase::gprep(study = &quot;1000G EUR&quot;, bedfiles = paste0(prefix, &quot;.bed&quot;),
+                     rsids = intersect(bim_ids, GAlist$rsids))</code></pre>
+<p>Reuse <code>Glist</code> in the next tutorial or save it with
+<code>saveRDS()</code> for another session. See
+<code>help(&quot;gprep&quot;, package = &quot;gbase&quot;)</code> for preparation
+options.</p>
 <p>Continue with <a href="Compute_sparseLD_1000G.html">sparse LD and LD
-scores</a>. Older qgg descriptors should be prepared again with gbase
-using their existing BED/BIM/FAM paths; genotype data need not be
-downloaded again.</p>
+scores</a>.</p>
+</div>
 
 
 

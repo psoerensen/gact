@@ -7,53 +7,52 @@ output:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=TRUE, eval=FALSE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
 ## Workflow requirements {#workflow-requirements}
 
-Reference preparation, LD computation, model fitting, and scoring have separate
-resource requirements. Check disk and memory capacity before computing
-genome-wide LD. Runtime depends on marker counts, reference sample size, model
-settings, and thread limits. Measurements of a tutorial example do not establish
-completion of every analysis reported in a manuscript.
+Use the `GAlist` from [Getting started](../guide/getting-started.html#open-your-database). Install a
+[1000 Genomes panel](Process_1000G.html) that matches the study. For
+`prepareLD()`, use a panel with BIM allele 1 aligned to the database effect
+allele, such as the prepared GRCh38 NYGC panels. Check disk and memory before
+computing genome-wide LD.
 
-
-Use Glist from the [1000G preparation example](Process_1000G.html).
-The reference already selects markers available in the gact database.
+## Prepare sparse LD and LD scores
 
 ```{r sparse-ld}
-library(gbase)
-library(gact)
-library(data.table)
-
-GAlist <- readRDS("C:/Users/gact/hsa.0.0.1/GAlist_hsa.0.0.1.rds")
-
-for (ancestry in c("eur", "eas", "sas")) {
-  descriptor <- file.path(GAlist$dirs["marker"],
-    paste0("Glist_1000G_", ancestry, "_filtered.rds"))
-  Glist <- readRDS(descriptor)
-  Glist <- gprep(Glist, task="sparseld", msize=1000,
-    ldfiles=file.path(GAlist$dirs["marker"], paste0("g1000_", ancestry, ".ld")),
-    nthreads=4)
-  saveRDS(Glist, descriptor)
-
-  markers <- data.frame(rsids=unlist(Glist$rsids, use.names=FALSE),
-    chr=unlist(Glist$chr), pos=unlist(Glist$pos),
-    ea=unlist(Glist$a1), nea=unlist(Glist$a2),
-    eaf=unlist(Glist$af), maf=unlist(Glist$maf), map=unlist(Glist$map))
-  markers$ldscores <- getLDscores(Glist)[markers$rsids]
-  fwrite(markers, file.path(GAlist$dirs["marker"],
-    paste0("markers_1000G_", ancestry, "_filtered.txt.gz")))
-}
+GAlist <- gact::prepareLD(GAlist, ancestry = "EUR")
 ```
 
-`msize=1000` retains a 1,000-marker distance window, with no base-pair window
-or r² cutoff. LD scores are computed in the same pass. To store fewer
-correlations, supply an explicit `r2` cutoff. `ldfiles` names the output prefix;
-gbase writes its own sparse-resource files. Keep those files with Glist for
-analyses that read LD.
+Read scores with `gact::getLDscores(GAlist)`. Save the updated `GAlist`
+to keep the reference registered for another session. See the
+[LD preparation reference](../guide/reference.html#prepareld) for options.
 
-For eigenvalues of supplied marker sets, use `gprep(Glist, task="eigen", sets=sets)`.
-See [genetic correlation](Genetic_correlation_CAD_T2D_gcorr.html) for methods
-that reuse stored LD scores and regional moments.
+## Reproduce the GRCh37 tutorial reference
+
+The recorded examples use a 1,000-marker window. Open the
+[GRCh37 database](Download_and_install_gact_database.html) and prepare its EUR
+`Glist` as in [Open the EUR genotypes](Process_1000G.html#open-the-eur-genotypes).
+Keep the sparse files alongside the descriptor.
+
+<details>
+<summary>GRCh37 sparse LD and score files</summary>
+
+```{r historical-sparse-ld}
+marker_dir <- GAlist$dirs[["marker"]]
+Glist <- gbase::gprep(Glist, task = "sparseld", msize = 1000,
+                     ldfiles = file.path(marker_dir, "g1000_eur.ld"))
+saveRDS(Glist, file.path(marker_dir, "Glist_1000G_eur_filtered.rds"))
+
+markers <- data.frame(rsids = unlist(Glist$rsids, use.names = FALSE),
+  chr = unlist(Glist$chr), pos = unlist(Glist$pos),
+  ea = unlist(Glist$a1), nea = unlist(Glist$a2),
+  eaf = unlist(Glist$af), maf = unlist(Glist$maf), map = unlist(Glist$map))
+markers$ldscores <- gbase::getLDscores(Glist)[markers$rsids]
+data.table::fwrite(markers, file.path(marker_dir, "markers_1000G_eur_filtered.txt.gz"))
+```
+
+</details>
+
+See the [genetic correlation example](Genetic_correlation_CAD_T2D_gcorr.html)
+for methods that reuse stored LD scores.

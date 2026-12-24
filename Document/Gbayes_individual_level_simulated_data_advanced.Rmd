@@ -9,7 +9,7 @@ output:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=TRUE, eval=FALSE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
 [Start with the simple individual-level tutorial](Gbayes_individual_level_simulated_data.html).
@@ -42,30 +42,25 @@ posterior summaries and predictions; identical seeds do not imply identical draw
 
 ## Prepare the panel and split people
 
-Use an existing working directory. Downloads are explicit and reuse files already
-present. The corrected BIM changes invalid map values, preserving marker IDs,
-positions, alleles and genotypes.
+Reuse the PLINK files and `phenotypes` from
+[the simulated panel setup](Glma_linear_and_mixed_models_simulated_data.html#prepare-the-data).
+Save the [causal marker list](glma-simulated-data/causal-markers.txt) in
+`panel_dir`. Marker filtering is computed again using only training individuals.
+
+<details>
+<summary>Reproduction code for the training and test split</summary>
 
 ```{r prepare}
 library(gbase)
 library(gbayes)
 library(gscore)
 
-dir.create("gbayes-individual-example", showWarnings=FALSE)
+panel_dir <- normalizePath(panel_dir, mustWork = TRUE)
+bed <- file.path(panel_dir, "human.bed")
+dir.create("gbayes-individual-example", showWarnings = FALSE)
 setwd("gbayes-individual-example")
-panel_url <- "https://github.com/psoerensen/qgdata/raw/main/simulated_human_data/"
-example_url <- "https://psoerensen.github.io/gact/Document/glma-simulated-data/"
-fetch <- function(url, file) {
-  if (!file.exists(file)) download.file(url, file, mode="wb")
-}
-fetch(paste0(panel_url, "human.bed"), "human.bed")
-fetch(paste0(example_url, "human.bim"), "human.bim")
-fetch(paste0(panel_url, "human.fam"), "human.fam")
-fetch(paste0(example_url, "example-phenotypes.csv"), "phenotypes.csv")
-fetch(paste0(example_url, "causal-markers.txt"), "causal-markers.txt")
 
-panel <- gprep(bedfiles="human.bed", bimfiles="human.bim", famfiles="human.fam")
-phenotypes <- read.csv("phenotypes.csv", colClasses=c("character", "numeric"))
+panel <- gprep(bedfiles = bed)
 stopifnot(!anyDuplicated(phenotypes$id), setequal(phenotypes$id, panel$ids))
 phenotypes <- phenotypes[match(panel$ids, phenotypes$id), ]
 set.seed(20261009)
@@ -73,15 +68,17 @@ train_ids <- sample(panel$ids, 4000)
 test_ids <- panel$ids[!panel$ids %in% train_ids]
 
 # Marker QC uses training individuals, including their allele frequencies.
-train_unfiltered <- gprep(bedfiles="human.bed", ids=train_ids)
+train_unfiltered <- gprep(bedfiles=bed, ids=train_ids)
 markers <- gfilter(train_unfiltered, maf=.05, missing=.05, hwe=1e-12,
   ambiguous=TRUE, indels=TRUE, mhc=FALSE)
-train <- gprep(bedfiles="human.bed", ids=train_ids, rsids=markers)
-test <- gprep(bedfiles="human.bed", ids=test_ids, rsids=markers)
+train <- gprep(bedfiles=bed, ids=train_ids, rsids=markers)
+test <- gprep(bedfiles=bed, ids=test_ids, rsids=markers)
 marker <- unlist(train$rsids, use.names=FALSE)
 stopifnot(setequal(marker, unlist(test$rsids, use.names=FALSE)))
 saveRDS(list(train_ids=train_ids, test_ids=test_ids, markers=marker), "split.rds")
 ```
+
+</details>
 
 Training-only QC may retain a different number from the 37,991 markers in the
 earlier full-panel example. Report the observed count. Genotype standardization
@@ -95,6 +92,9 @@ The simulation uses all people to define a known-truth phenotype; model fitting
 and tuning still see only training phenotypes. This is a teaching design, not
 a draw from a fitted BayesR posterior. The original sparse phenotype retains
 its original causal markers, which are checked against training QC.
+
+<details>
+<summary>Reproduction code for the 500-marker trait</summary>
 
 ```{r simulate}
 set.seed(271828)
@@ -121,7 +121,7 @@ truth_weights$polygenic <- truth_weights$polygenic*genetic_scale
 e <- as.numeric(scale(rnorm(length(g)))) * sqrt(.5)
 phenotypes$sparse <- phenotypes$phenotype
 phenotypes$polygenic <- g + e
-sparse_causal <- readLines("causal-markers.txt")
+sparse_causal <- readLines(file.path(panel_dir, "causal-markers.txt"))
 causal <- list(sparse=intersect(sparse_causal, marker), polygenic=poly_causal)
 if (length(causal$sparse) != length(sparse_causal))
   warning("Training QC excluded an original causal marker; report this explicitly.")
@@ -131,6 +131,8 @@ truth <- list(weights=truth_weights, genetic=g, residual=e,
   realized_covariance=cov(g, e), causal=causal)
 saveRDS(list(phenotypes=phenotypes, truth=truth), "phenotype-truth.rds")
 ```
+
+</details>
 
 The simulated components each have sample variance .5; their finite-sample
 covariance need not be zero. The native genetic decomposition uses divisor
@@ -144,6 +146,9 @@ parameter values have the same nominal genetic variance under independent standa
 markers: \(m\pi V_b\) for BayesC and
 \(m V_b\sum_k w_k\gamma_k\) for BayesR. This prior heuristic is distinct
 from realized \(V_g\), which also reflects LD and empirical marker variances.
+
+<details>
+<summary>Recorded model settings and fit code</summary>
 
 ```{r fit}
 schedule <- list(enabled=TRUE, full_sweep_every=10,
@@ -189,6 +194,8 @@ saveRDS(list(fits=fits, elapsed=elapsed, scaling=phenotype_scaling,
   session=sessionInfo()), "analysis.rds")
 ```
 
+</details>
+
 These sweep counts are a starting point for a teaching run. Examine chain
 agreement, R-hat, ESS, Monte Carlo error and traces before deciding whether
 longer runs are needed. Known causal counts guide this simulation's starting
@@ -227,6 +234,9 @@ The polygenic simulation also supplies a known-effect reference. Use training
 genotype counts and the same phenotype scale as the fits to compute its diagonal
 contribution without decoding a dense genotype matrix:
 
+<details>
+<summary>Code for the simulated variance decomposition</summary>
+
 ```{r truth-variance}
 p <- unlist(train$af, use.names=FALSE)
 n0 <- unlist(train$n0, use.names=FALSE)
@@ -245,9 +255,14 @@ write.csv(data.frame(quantity=names(truth_decomposition),
 truth_decomposition
 ```
 
+</details>
+
 This reference describes the realized training genotypes and known effects,
 not a posterior draw or a population LD parameter. The sparse trait's original
 effect sizes are not supplied, so it has no invented known-effect decomposition.
+
+<details>
+<summary>Code for the posterior variance summaries</summary>
 
 ```{r variance-summaries}
 variance_draws <- function(fit) {
@@ -317,6 +332,8 @@ for (trait in c("sparse", "polygenic")) {
 }
 ```
 
+</details>
+
 The displayed 95% intervals are marginal empirical posterior quantiles, not
 Monte Carlo error intervals. \(h^2=V_g/(V_g+V_e)\) is calculated at each draw;
 its posterior mean is generally different from the ratio of posterior means.
@@ -326,6 +343,9 @@ genetic variance. If partitioning markers by chromosome/pathway, include
 cross-group covariances before interpreting a sum as total genetic variance.
 
 ## Marker support, mixture weights and diagnostics
+
+<details>
+<summary>Code for marker and sampling diagnostics</summary>
 
 ```{r marker-diagnostics}
 for (key in names(fits)) {
@@ -357,6 +377,8 @@ par(mfrow=c(1, 1))
 dev.off()
 ```
 
+</details>
+
 PIPs identify marginal marker support; LD can spread support across correlated
 markers. BayesR component probabilities are in `fit$component_probability`,
 with columns corresponding to the prior multipliers, including the null component.
@@ -373,6 +395,9 @@ Apply posterior mean weights with training coding and **without rescaling scores
 across test samples**. Convert the score back to original phenotype units using
 only the training mean and standard deviation. Do not choose priors or scheduling
 settings using these final test outcomes.
+
+<details>
+<summary>Code for scoring the held-out samples</summary>
 
 ```{r prediction}
 comparison <- do.call(rbind, lapply(names(fits), function(key) {
@@ -402,6 +427,8 @@ comparison <- do.call(rbind, lapply(names(fits), function(key) {
 write.csv(comparison, "fit-comparison.csv", row.names=FALSE)
 comparison
 ```
+
+</details>
 
 Compare full and scheduled fits within each model and phenotype, considering
 Monte Carlo uncertainty and chain agreement alongside prediction. A favourable
@@ -562,6 +589,9 @@ Repeat the training data, prior and transition settings when continuing a
 selected fit. The native scheduler queue and RNG state are restored. The
 following optional extension is not part of the recorded eight-fit comparison:
 
+<details>
+<summary>Code for continuing from a saved fit</summary>
+
 ```{r continue, eval=FALSE, purl=FALSE}
 key <- "polygenic_bayesr_scheduled"
 old <- fits[[key]]
@@ -580,6 +610,8 @@ extended <- gbayes(data=training_data, Glist=train, method=old$method,
 extended$posterior
 saveRDS(extended, paste0(key, "-continued.rds"))
 ```
+
+</details>
 
 Continuation summaries and traces cover the new batch; they do not combine
 previous posterior summaries automatically. Scheduling counters are cumulative

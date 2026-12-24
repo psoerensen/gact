@@ -1,110 +1,44 @@
 ---
-title: "Download and install gact database"
+title: "Set up the published GRCh37 database"
 author: "Peter Sørensen"
-date: "`r Sys.Date()`"
 output:
   html_document: default
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
 ## Workflow requirements {#workflow-requirements}
 
-The analysis tutorials use the standalone gsuite R packages with familiar
-qgg-style arguments. gact imports gbase for shared preparation and marker-set
-helpers; `install_gsuite()` installs the analysis packages explicitly. BLR-MAGMA in these
-tutorials is
-the Bayesian gene-set workflow; it is distinct from running the standalone
-MAGMA executable. PoPS prioritizes genes and does not produce individual
-polygenic scores. Fine-mapping and polygenic-scoring examples have different
-inputs and model controls; retain the arguments and diagnostics for each run.
-Successful execution alone does not establish MCMC convergence.
-
-See the [Bayesian MAGMA tutorial](Gene_set_analysis_bayesian_magma.html),
-[PoPS tutorial](Gene_ranking_bayesian_pops.html),
-[fine-mapping tutorial](Finemapping_bayesian_linear_regression_real_data.html) and
-[polygenic-scoring tutorial](Polygenic_scoring_bayesian_linear_regression.html)
-for method-specific inputs and diagnostics.
-
-See [GWAS ingestion requirements](Download_and_process_gwas.html#workflow-requirements),
-[summary-statistics checking and imputation](Impute_summary_statistics.html#workflow-requirements)
-and [LD resource requirements](Compute_sparseLD_1000G.html#workflow-requirements)
-before preparing inputs.
-
-
-## Introduction
-This tutorial is designed to download and set up the gact database, which is focused on genomic associations for complex traits. The tutorial is structured into two main parts: downloading and installing the database, and then providing an overview of its contents:   
-
-<br>
-
-## Install the R packages
-
-Configure the source repository before installing gact. Its required gbase
-dependency is installed with it. Install the analysis packages with one
-additional call:
-
-```{r install, eval=FALSE}
-options(repos=c(
-  gsuite="https://psoerensen.github.io/gtools/gsuite/repository",
-  CRAN="https://cloud.r-project.org"
-))
-devtools::install_github("psoerensen/gact")
-gact::install_gsuite()
-```
-
-If devtools is not installed, run `install.packages("devtools")` first.
-The analysis packages are gbase, gbayes, gcorr, glma, gmap, gscore and gsea.
-For a smaller installation, use `gact::install_gsuite(packages=c("gbase","gcorr"))`.
-Source packages require a C++17 toolchain; on Windows use Rtools matching your R
-version. Package installation does not download the database.
-
-### Installing with a shared or locked R library
-
-Start a fresh R session before loading gact or gbase. Put a personal library
-first and then run the installation commands above.
-
-```{r personal-library, eval=FALSE}
-lib <- path.expand("~/R/gsuite-library")
-dir.create(lib, recursive = TRUE, showWarnings = FALSE)
-.libPaths(c(lib, .libPaths()))
-```
-
-Use a separate directory for each R environment. Repeat the `.libPaths()`
-line before loading gact in later sessions, or configure `R_LIBS_USER`
-for that environment. A `00LOCK-gbase` in the original library can remain
-in place while R installs into the personal library. Remove a leftover
-lock only after confirming no installation is using the original library.
+Install gact using [Getting started](../guide/getting-started.html#install-gact).
+Use this database to follow the GRCh37 examples. For new work, follow the
+[GRCh38 setup](../guide/database.html#install-or-build). Set aside additional
+space for genotype panels, LD resources and analysis outputs.
 
 ## Download, save and reopen
 
-The R package and database are installed separately. The default database contains
-annotations, markers, gene and pathway statistics, Bayesian results, ATC
-classifications and drug interactions. Genotype panels and LD preparation are
-separate workflow steps.
+Download the published GRCh37 database into a new version directory.
 
-```{r, eval=FALSE}
-library(gact)
-dbdir <- file.path(path.expand("~"), "gact-data")
-GAlist <- gact(version = "hsa.0.0.1", dbdir = dbdir, task = "download")
-# Check the existing download log before saving the database descriptor.
-GAlist$downloads[, c("what", "status", "message")]
-if (is.null(GAlist$downloads) || any(GAlist$downloads$status != "success")) {
-  stop("Some components failed; inspect the download log before proceeding.")
-}
-descriptor <- file.path(GAlist$dbdir, paste0("GAlist_", GAlist$version, ".rds"))
-saveRDS(GAlist, descriptor)
-# In a later session, load the saved descriptor without starting downloads.
-GAlist <- readRDS(file.path(dbdir, "hsa.0.0.1", "GAlist_hsa.0.0.1.rds"))
+```{r install-database}
+GAlist <- gact::gact(version = "hsa.GRCh37.0.0.1", dbdir = path.expand("~/gact-data"))
+GAlist$downloads
 ```
 
-Choose a new version directory for the initial download. Repeating `gact()` against
-an existing version directory stops; it does not resume installation. With the
-returned `GAlist`, `downloadDB(GAlist, what = "component")` can retry a selected
-component, which downloads that component again. Save the updated descriptor
-after a successful retry. Keep the database at its original location because
-the descriptor contains absolute paths.
+Check that the download log reports success before saving the descriptor.
+
+```{r save-database}
+descriptor <- file.path(GAlist$dbdir, paste0("GAlist_", GAlist$version, ".rds"))
+saveRDS(GAlist, descriptor)
+```
+
+Open the saved GRCh37 file in [Getting started](../guide/getting-started.html#open-your-database).
+Keep the database at the location recorded in the descriptor. For an existing
+installation, open its descriptor. If a download failed, see the
+[component retry options](../guide/reference.html#downloaddb).
+
+<details>
+<summary>Recorded setup size and runtime</summary>
 
 In the recorded original setup, the basic database occupied approximately **3.04
 GiB**, including retained archives, and its descriptor was approximately **50 MiB**.
@@ -117,13 +51,13 @@ requirements or guaranteed timings. Allow additional storage for the descriptor,
 genotype panels, LD resources and analysis outputs. Network speed and source
 updates can change download times and database size.
 
+</details>
+
 ## Overview of database contents
 
-```{r overview, echo=TRUE, eval=FALSE}
+```{r overview}
 GAlist$studies
-GAlist$dirs
-list.dirs(GAlist$dirs, recursive = TRUE)
-list.files(GAlist$dirs["marker"])
-list.files(GAlist$dirs["gstat"])
-list.files(GAlist$dirs["gsea"])
 ```
+
+See the [database guide](../guide/database.html) for validation and study
+management, or [prepare a reference panel](Process_1000G.html).

@@ -7,7 +7,7 @@ output:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo=TRUE, eval=FALSE)
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE)
 ```
 
 <style>
@@ -17,63 +17,37 @@ thead { background: #f3f6f8; }
 tbody tr:nth-child(even) { background: #f8fafb; }
 </style>
 
-## Introduction
-
-This example estimates heritability and genetic correlation for type 2 diabetes
-(GWAS1) and coronary artery disease (GWAS2) using **gcorr** and a gact database.
-LDSC, GNOVA and SumHer reuse stored LD scores. HESS uses the BED reference to
-prepare regional projections once, then reuses them for fitting.
+Estimate heritability and genetic correlation for type 2 diabetes (GWAS1)
+and coronary artery disease (GWAS2) with gcorr 0.1.8 or later.
 
 ## Prepare the data
 
-Use the database and filtered EUR reference from the
-[sparse-LD example](Compute_sparseLD_1000G.html). gact supplies the harmonized
-statistics and sample sizes; Glist already contains the LD scores.
-The short interfaces below require gcorr 0.1.8 or later.
+Use the `GAlist` from the [published GRCh37 database](Download_and_install_gact_database.html). Reuse the EUR
+`Glist` with stored scores from the
+[GRCh37 sparse-LD example](Compute_sparseLD_1000G.html#reproduce-the-grch37-tutorial-reference).
 
 ```{r prepare}
-library(gact)
-library(gcorr)
-
-GAlist <- readRDS("path/to/GAlist_hsa.0.0.1.rds")
-Glist <- readRDS("path/to/Glist_1000G_eur_filtered.rds")
-
-studyIDs <- c("GWAS1", "GWAS2", "GWAS6")
-stat <- getMarkerStat(GAlist=GAlist, studyID=studyIDs)
-
-# Keep the common three-study marker selection; fit T2D and CAD.
-stat <- list(z=stat$z[, 1:2, drop=FALSE],
-             n=stat$n[, 1:2, drop=FALSE])
+stat <- gact::getMarkerStat(GAlist, c("GWAS1", "GWAS2"))
 ```
 
 ## Genome-wide heritability and genetic correlation
 
 ```{r genome-wide}
-fit_ldsc <- gcorr(Glist, stat, method="ldsc")
-fit_ldsc$estimates
-
-fit_gnova <- gcorr(Glist, stat, method="gnova")
-fit_gnova$estimates
-
-fit_sumher <- gcorr(Glist, stat, method="sumher")
-fit_sumher$estimates
+fit <- gcorr::gcorr(Glist, stat, method = "ldsc")
+fit$estimates
 ```
 
-The wrapper matches marker names, reuses stored scores and supplies delete
-blocks. LDSC estimates intercepts and excludes squared Z above 80. GNOVA uses
-the LDSC cross-trait intercept by default; SumHer uses an equal-marker baseline
-with multiplicative scaling. The extracted `stat$n` is unchanged.
+GNOVA and SumHer reuse the same inputs. HESS needs independently defined
+regions and statistics oriented to reference alleles. See `help("gcorr",
+package = "gcorr")` or the
+[gcorr reference](https://psoerensen.github.io/gtools/gsuite/docs/summary-statistic-analysis.html)
+for method assumptions, chromosome groups and regional HESS.
 
-For LDSC, scores can also be retrieved directly from gact:
+## Recorded comparisons
 
-```{r direct-ldsc}
-ldscores <- gact::getLDscores(GAlist=GAlist, ancestry="EUR", version="1000G")
-fit <- gcorr::ldsc(z=stat$z, n=stat$n, ldscores=ldscores, what="rg")
-fit$rg
-```
-
-The direct interface leaves squared-Z filtering optional. Recorded example
-results, with the cutoff of 80, are estimate ± standard error:
+The recorded fits used the markers shared across GWAS1, GWAS2 and GWAS6,
+then fitted GWAS1 and GWAS2. LDSC excluded squared Z above 80. Numbers are
+estimate ± standard error. Heritabilities are on the observed scale.
 
 | Method | T2D h² | CAD h² | Genetic correlation |
 | :--- | ---: | ---: | ---: |
@@ -84,40 +58,8 @@ results, with the cutoff of 80, are estimate ± standard error:
 The SumHer baseline is illustrative. GNOVA uses a unit marginal noise baseline;
 LDSC and this SumHer fit estimate intercepts or scalings.
 
-## Chromosomes as marker sets
-
-Define each chromosome as a set of marker names. These disjoint sets can reuse
-the ordinary LD scores, assuming negligible LD between chromosomes.
-
-```{r chromosomes}
-sets <- getMarkerSets(GAlist=GAlist, feature="Chromosomes")
-fit_sets <- gcorr(Glist, stat, sets=sets, method="ldsc",
-  set_model="grouped", overlap_intercept=0)
-head(fit_sets$estimates)
-```
-
-Here the cross-trait intercept is fixed to zero, assuming no sample overlap or
-cross-trait confounding. Heritabilities and covariances sum across sets;
-correlations do not. Other annotations need their corresponding tagging scores.
-
-## Regional HESS and rho-HESS
-
-Use Glist with independent LD regions already prepared by
-`gprep(task="eigen", sets=sets)`, and Z oriented to its reference alleles.
-HESS uses the saved regions and samples, projecting both traits together.
-The defaults assume no sample overlap.
-
-```{r hess}
-fit <- gcorr(Glist, stat, method="hess", nthreads=4)
-fit$estimates
-```
-
-For these data, raw CAD HESS heritability is poorly determined and the genetic
-correlation exceeds one; that ratio is not interpretable as a biological
-correlation. The estimates use the database's sample-size convention and are
-not liability-scale heritabilities. Genomic-control adjustments remain
-sensitivity analyses. See the [gcorr guide](https://psoerensen.github.io/gtools/gsuite/docs/summary-statistic-analysis.html)
-for these options and assumptions.
+In these data, HESS poorly estimated CAD heritability and returned a ratio
+above one. That ratio has no biological correlation interpretation.
 
 ## Time and memory
 
