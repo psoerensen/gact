@@ -1,0 +1,8 @@
+args <- commandArgs(TRUE)
+stopifnot(length(args)==2L,!file.exists(args[2]))
+files <- c(GO="go.rds",Reactome="reactome2ensg.rds")
+sets <- lapply(file.path(args[1],files),function(path)
+ lapply(readRDS(path),function(x) unique(as.character(x[!is.na(x)&nzchar(x)]))))
+names(sets)<-names(files)
+rows<-sort(unique(unlist(sets,use.names=FALSE)))
+saveRDS(list(sets=sets,rows=rows),args[2])
