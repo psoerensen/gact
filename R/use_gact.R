@@ -36,7 +36,9 @@ designMatrixDB <- function(GAlist=NULL, feature=NULL, featureID=NULL, rowFeature
   value<-Matrix::sparseMatrix(i=unlist(indices,use.names=FALSE),j=rep(seq_along(indices),lengths(indices)),
     x=1,dims=c(length(rowFeatureID),length(sets)),dimnames=list(rowFeatureID,names(sets)))
   if(format=="sparse")return(value)
-  return(gbase::matrix_operator(value,storage=match.arg(representation),maximum_bytes=memory_mb*1024^2,threads=1))
+  if(!"matrix_operator"%in%getNamespaceExports("gbase"))
+    stop("Install gbase with matrix_operator support for operator output.",call.=FALSE)
+  return(getExportedValue("gbase","matrix_operator")(value,storage=match.arg(representation),maximum_bytes=memory_mb*1024^2,threads=1))
  }
  sets <- gbase::mapSets(sets=sets,rsids=rowFeatureID, index=TRUE)
  W <- matrix(0,nrow=length(rowFeatureID), ncol=length(sets))

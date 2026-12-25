@@ -1,4 +1,5 @@
 test_that("ordinary gact direct statistics and incremental updates match dense preparation", {
+  skip_if_not_installed("gbayes")
   skip_if_not("sparse_cross_products"%in%getNamespaceExports("gbayes"))
   set.seed(413);n<-70;rows<-paste0("g",seq_len(n))
   x<-matrix(rbinom(n*8,1,.3),n,8,dimnames=list(rows,paste0("f",1:8)))
@@ -23,6 +24,7 @@ test_that("ordinary gact direct statistics and incremental updates match dense p
   expect_match(f$provenance$gact$inference_backend,"sparse")
 })
 test_that("memory planning selects exact sparse fallback through the normal workflow", {
+  skip_if_not_installed("gbayes")
   skip_if_not("sparse_cross_products"%in%getNamespaceExports("gbayes"))
   n<-200;p<-1200;rows<-paste0("g",seq_len(n));features<-paste0("f",seq_len(p))
   x<-Matrix::sparseMatrix(i=rep(c(1L,3L),p),j=rep(seq_len(p),each=2),x=1,dims=c(n,p),dimnames=list(rows,features))

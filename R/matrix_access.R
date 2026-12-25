@@ -43,8 +43,8 @@ openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024) {
   if(!is.null(ids)&&(!is.character(ids)||length(ids)!=rows))stop("Database backbone and prepared matrix dimensions differ.",call.=FALSE)
   resident<-as.double(utils::object.size(ids))+as.double(utils::object.size(studies))
   if(resident+65536>=memory_mb*1024^2)stop("Managed marker metadata exceeds memory_mb.",call.=FALSE)
-  session<-gbase::indexed_matrix_session()
-  native<-gbase::open_indexed_matrix(paths[1],rows,nrow(studies),session=session,
+  session<-getExportedValue("gbase","indexed_matrix_session")()
+  native<-getExportedValue("gbase","open_indexed_matrix")(paths[1],rows,nrow(studies),session=session,
     maximum_columns=nrow(studies),maximum_result_bytes=floor((memory_mb*1024^2-resident)/2))
   structure(list(native=native,directory=directory,rows=rows,studies=studies,row_ids=ids,
     stamp=stamp,memory_bytes=memory_mb*1024^2,resident_metadata_bytes=resident),class="gact_marker_matrix")
@@ -76,7 +76,7 @@ readMarkerStat <- function(object,rows=NULL,studyID=NULL,rsids=NULL,rm.na=FALSE)
   if(is.null(rows))rows<-seq_len(object$rows)
   if(!is.numeric(rows)||!length(rows)||any(!is.finite(rows))||any(rows<1|rows>object$rows|rows!=floor(rows))||anyDuplicated(rows))
     stop("Invalid or repeated backbone rows.",call.=FALSE)
-  value<-gbase::read_indexed_matrix(object$native,rows,match(studyID,object$studies$study_id))$z
+  value<-getExportedValue("gbase","read_indexed_matrix")(object$native,rows,match(studyID,object$studies$study_id))$z
   dimnames(value)<-list(if(is.null(object$row_ids))as.character(rows) else object$row_ids[rows],studyID)
   if(!is.logical(rm.na)||length(rm.na)!=1L||is.na(rm.na))stop("rm.na must be TRUE or FALSE.",call.=FALSE)
   if(rm.na)value<-value[rowSums(!is.finite(value))==0,,drop=FALSE]
@@ -91,7 +91,7 @@ readMarkerStat <- function(object,rows=NULL,studyID=NULL,rsids=NULL,rm.na=FALSE)
 #' @export
 closeMarkerStat <- function(object) {
   if(!inherits(object,"gact_marker_matrix"))stop("Expected openMarkerStat output.",call.=FALSE)
-  invisible(gbase::close_indexed_matrix(object$native))
+  invisible(getExportedValue("gbase","close_indexed_matrix")(object$native))
 }
 
 .gact_cached_marker_matrix <- function(GAlist,matrix_dir,memory_mb) {
@@ -100,7 +100,7 @@ closeMarkerStat <- function(object) {
   paths<-file.path(directory,c("z.f64.bin","studies.tsv","markers.tsv"));stamp<-.gact_matrix_stamp(paths)
   if(exists(key,.gact_matrix_resources,inherits=FALSE)) {
     old<-get(key,.gact_matrix_resources,inherits=FALSE)
-    if(identical(old$stamp,stamp)&&identical(old$row_ids,GAlist$rsids)&&!gbase::indexed_matrix_info(old$native)$closed)return(old)
+    if(identical(old$stamp,stamp)&&identical(old$row_ids,GAlist$rsids)&&!getExportedValue("gbase","indexed_matrix_info")(old$native)$closed)return(old)
     closeMarkerStat(old);rm(list=key,envir=.gact_matrix_resources)
   }
   keys<-ls(.gact_matrix_resources,all.names=TRUE)

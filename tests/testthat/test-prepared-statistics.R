@@ -83,7 +83,10 @@ test_that("eligible direct gsea preparation reuses raw multivariate moments", {
 
 test_that("incremental traits preserve an explicitly excluded observation mask", {
   f<-fixture_statistics();keep<-rep(TRUE,nrow(f$Y));keep[1:2]<-FALSE
-  for(route in c("Matrix","direct")) {
+  routes<-"Matrix"
+  if(requireNamespace("gbayes",quietly=TRUE)&&"sparse_cross_products"%in%getNamespaceExports("gbayes"))
+    routes<-c(routes,"direct")
+  for(route in routes) {
     a<-prepareStatistics(f$layers,f$Y[,1:2],"GRCh38","seed-412",W=f$W,mask=keep,route=route)
     extra<-f$Y[,3,drop=FALSE];extra[!keep,1]<-NA_real_
     b<-appendStatisticsTraits(a,f$layers,f$Y[,1:2],extra,"GRCh38","seed-412",W=f$W)

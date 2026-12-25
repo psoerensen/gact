@@ -1,4 +1,5 @@
 test_that("gact exact full-rank factor route and subsets match Matrix statistics", {
+  skip_if_not_installed("gbayes")
   skip_if_not("factor_cross_products"%in%getNamespaceExports("gbayes"))
   set.seed(93);n<-60;rows<-paste0("r",1:n)
   x<-matrix(rnorm(n*6),n,6,dimnames=list(rows,paste0("f",1:6)));y<-matrix(rnorm(n*2),n,2,dimnames=list(rows,c("a","b")))

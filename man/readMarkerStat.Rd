@@ -1,5 +1,7 @@
 \name{readMarkerStat}
-\alias{readMarkerStat}\alias{openMarkerStat}\alias{closeMarkerStat}
+\alias{readMarkerStat}
+\alias{openMarkerStat}
+\alias{closeMarkerStat}
 \title{Bounded persistent access to prepared marker statistics}
 \usage{
 openMarkerStat(GAlist = NULL, matrix_dir = NULL, memory_mb = 1024)
