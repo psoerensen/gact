@@ -6,7 +6,7 @@
 #' @param ... Existing blr/mblr arguments, including priors, seeds and continuation.
 #' @return An owner fit or experimental statistics list with the gact preparation identity.
 #' @details Experimental learned_factors, sparse_factors and conditional_activity
-#' use installed gbayes_statistics with named V and prior on dense exact inputs.
+#' use installed gbayes_statistics with named V and prior on dense, projected sparse or exact factor inputs.
 #' @details Uses the installed owner sampler, including its summaries and exact
 #' continuation contract. Numerical parity is distinct from biological calibration.
 #' @export
@@ -24,8 +24,10 @@ fitStatistics <- function(object,method="bayesC",memory_mb=1024,control=list(),.
   if(method %in% c("learned_factors","sparse_factors","conditional_activity")){
     if(!"gbayes_statistics" %in% getNamespaceExports("gbayes"))
       stop("Install a standalone gbayes with gbayes_statistics support.",call.=FALSE)
-    if(!identical(object$metadata$covariance,"independent")||!is.matrix(object$C)||!is.matrix(object$S)||!is.matrix(object$Q))
-      stop("Experimental methods require dense exact common-row statistics.",call.=FALSE)
+    if(!identical(object$metadata$covariance,"independent")||
+       !(is.matrix(object$C)||inherits(object$C,c("gbayes_sparse_crossproducts","gbayes_factor_crossproducts")))||
+       !is.matrix(object$S)||!is.matrix(object$Q))
+      stop("Experimental methods require exact common-row statistics.",call.=FALSE)
     args<-list(...)
     if(length(args)!=2L||!setequal(names(args),c("V","prior")))
       stop("Supply only named V and prior for experimental statistics.",call.=FALSE)
@@ -40,7 +42,7 @@ fitStatistics <- function(object,method="bayesC",memory_mb=1024,control=list(),.
     fit$provenance$gact<-list(statistics_identity=object$identity,assembly=object$metadata$assembly,
       provenance=object$metadata$provenance,observations=object$n,likelihood_dimension=object$dimension,
       feature_scales=object$feature_scales,response_scales=object$response_scales,
-      inference_backend="installed gbayes_statistics, exact dense common rows")
+      inference_backend=paste("installed gbayes_statistics, exact common rows",object$metadata$representation))
     return(fit)
   }
   joint<-length(object$traits)>1L
