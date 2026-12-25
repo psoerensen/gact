@@ -76,3 +76,14 @@ export from the package namespace.
   application uses Shiny and DT namespace imports, and declares ggplot2 for
   the two plotting views that already used it. Ensembl and STRING lookups
   use the package's existing curl dependency.
+
+## Downstream gbayes qualification repair (25 December 2026)
+
+The installed gact downstream interface checks passed 264 assertions against
+the repaired gbase/gbayes working-tree candidate. The complete gbayes source
+check passed 8,189 assertions with zero errors/warnings, two notes and three
+optional skips. Existing preparation/fitting contracts and native methods are
+reused. The tested I1-I8 infrastructure remains separate uncommitted work;
+this evidence does not publish those interfaces or establish biological/HPC
+qualification. See the [repair report](../../gminer/docs/benchmarks/gbayes-qualification-repair-20261225.md)
+for build/source identities, original failures, commands and exclusions.
