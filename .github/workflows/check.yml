@@ -36,7 +36,12 @@ jobs:
           packages <- setdiff(c(imports, "testthat", "yaml"), rownames(installed.packages()))
           install.packages(packages)
           stopifnot(all(vapply(packages, requireNamespace, logical(1), quietly = TRUE)))
-          stopifnot(all(c("window_cm", "annotation", "storage") %in% names(formals(gbase::gprep))))
+          gprep_arguments <- names(formals(gbase::gprep))
+          stopifnot(all(c("window_cm", "annotation") %in% gprep_arguments))
+          message("gbase ", utils::packageVersion("gbase"),
+                  "; compact LD storage available: ", "storage" %in% gprep_arguments)
+          if (!"storage" %in% gprep_arguments)
+            message("The optional compact-storage test will skip on this published gbase release.")
       - name: Parse package and tests
         shell: Rscript {0}
         run: invisible(lapply(list.files(c("R", "tests"), "\\.R$", recursive = TRUE, full.names = TRUE), parse))

@@ -44,6 +44,14 @@ needs through the package and rmarkdown dependency chains. The workflow retains
 its synthetic package check and offline documentation checks. It does not
 publish packages or deploy the website.
 
+The published gbase 0.1.14 supports the required genetic-distance and annotation
+arguments, but lacks the newer optional `storage` argument. CI checks the
+required arguments and reports compact-storage availability. The existing
+compact-LD test explicitly skips when that optional capability is absent;
+compact encoding remains covered by the separate local development-prefix
+checks, not by a green released-dependency CI run. No dependency is published
+by this workflow.
+
 ## Known limits
 
 - Existing database descriptors can store absolute paths. Automatic relocation,
