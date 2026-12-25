@@ -30,6 +30,20 @@
   The assistant tests verified all five copy actions and denied-clipboard
   fallbacks. The archived workshop HTML had its relative links repaired.
 
+## CI dependency environment
+
+The package and documentation workflow pins R 4.4.3. The public gbase source
+package currently selects Rtools44 on Windows and uses R C interfaces that
+failed to compile under R 4.6.2 in Actions. This pin keeps the CI dependency
+installation consistent with the previously checked R 4.4 environment; it does
+not qualify newer R releases. Upgrade the pin together with a compatible,
+qualified public gbase source package.
+
+Both Linux jobs install `libuv1-dev`, which the current `fs` source package
+needs through the package and rmarkdown dependency chains. The workflow retains
+its synthetic package check and offline documentation checks. It does not
+publish packages or deploy the website.
+
 ## Known limits
 
 - Existing database descriptors can store absolute paths. Automatic relocation,
