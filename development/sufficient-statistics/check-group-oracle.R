@@ -1,0 +1,10 @@
+source_root<-Sys.getenv('STUDY_REUSE_OUTPUT','build/sufficient-statistics/receiving-reuse')
+x<-readRDS(file.path(source_root,'prepared-study.rds'));fits<-readRDS(file.path(source_root,'group-fits.rds'))
+Rcpp::sourceCpp(Sys.getenv('STUDY_OWNER_FIT','../gact/development/sufficient-statistics/owner_fit.cpp'),cacheDir=cache,rebuild=FALSE)
+F<-scale(x$X);V<-scale(x$Y);group<-rep(seq_along(x$layers),lengths(x$layers))
+covariance<-lapply(seq_along(x$layers),function(i)matrix(c(.02,.004,.004,.01)*i,2,2));names(covariance)<-names(x$layers)
+reference<-study_group_fit(crossprod(F),crossprod(F,V),crossprod(V),nrow(F)-1L,as.integer(group),covariance,sweeps=500,burnin=100)
+errors<-data.frame(check=c('group-fixed-dense-mean','group-fixed-dense-variance','group-fixed-dense-PIP'),
+ max_abs_error=c(max(abs(reference$mean-fits[['C-fixed']]$mean)),max(abs(reference$variance-fits[['C-fixed']]$variance)),max(abs(reference$pip-fits[['C-fixed']]$pip))))
+stopifnot(all(is.finite(errors$max_abs_error)),all(errors$max_abs_error<1e-8))
+write.csv(errors,file.path(source_root,'group-oracle.csv'),row.names=FALSE);print(errors)
