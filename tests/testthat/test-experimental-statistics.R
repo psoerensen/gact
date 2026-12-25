@@ -11,7 +11,8 @@ test_that("experimental factor fits reuse installed common-row statistics",{
   prior<-list(factor_ids="one")
   control<-list(draws=25,burnin=8,seed=12)
   owner<-getExportedValue("gbayes","gbayes_statistics")
-  for(method in c("sparse_factors","learned_factors","conditional_activity")){
+  for(method in c("sparse_factors","learned_factors","conditional_activity","covariance_mcmc")){
+    if(method=="covariance_mcmc")prior<-list(covariance=list(null=V*0,slab=V*.02),weights=c(null=.7,slab=.3))
     if(method=="conditional_activity")prior<-list(inclusion=c(one=.1,two=.2),variance=c(one=.2,two=.1))
     z<-fitStatistics(s,method,V=V,prior=prior,control=control)
     ref<-owner(s$C,s$S,s$Q,V,s$dimension,s$identity,method,prior,control)

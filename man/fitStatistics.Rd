@@ -14,7 +14,7 @@ fitStatistics(object, method = "bayesC", memory_mb = 1024, control = list(), ...
 }
 \description{Fit prepared statistics through the maintained gbayes interface.}
 \value{Prepared statistics, an inspectable plan, an ordinary owner fit or a verified cache/lock receipt, according to the function.}
-\details{Experimental \code{learned_factors}, \code{sparse_factors} and
+\details{Experimental \code{learned_factors}, \code{sparse_factors}, \code{covariance_mcmc} and
 \code{conditional_activity} require exact dense, projected sparse or factorized complete statistics and installed
 \code{gbayes_statistics}. Supply named \code{V} and \code{prior} through
 \code{...}. These return single-chain experimental lists with preparation
