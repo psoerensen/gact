@@ -8,13 +8,17 @@
 #' @param feature Feature category passed to getFeatureSets().
 #' @param featureID Optional feature-set names to retain.
 #' @param rowFeatureID Ordered row identifiers. NULL uses the unique members of the selected sets.
-#' @param scale Standardize each membership column with base scale().
+#' @param scale Standardize each dense membership column with base scale().
+#' @param format Dense (compatible default), sparse Matrix CSC, or native operator membership.
+#' @param representation Explicit native representation for format='operator'.
+#' @param memory_mb Native operator resource/workspace budget in MiB.
 #'
 #' @details Unscaled entries are zero or one. Constant columns can become non-finite when scaled.
 #'
 #' @return Numeric matrix with row identifiers and feature-set names as dimnames.
 #' @export
-designMatrixDB <- function(GAlist=NULL, feature=NULL, featureID=NULL, rowFeatureID=NULL, scale=FALSE) {
+designMatrixDB <- function(GAlist=NULL, feature=NULL, featureID=NULL, rowFeatureID=NULL, scale=FALSE, format=c("dense","sparse","operator"), representation=c("unit","csc","packed"), memory_mb=1024) {
+ format<-match.arg(format)
  if(is.null(GAlist)) stop ("Please provide GAlist")
  if(is.null(feature)) stop ("Please provide feature")
  sets <- getFeatureSets(GAlist=GAlist, feature=feature)
@@ -24,6 +28,16 @@ designMatrixDB <- function(GAlist=NULL, feature=NULL, featureID=NULL, rowFeature
   sets <- sets[select]
  }
  if(is.null(rowFeatureID)) rowFeatureID <- unique(unlist(sets))
+ if(format%in%c("sparse","operator")) {
+  if(!requireNamespace("Matrix",quietly=TRUE))stop("Install Matrix for sparse membership construction.")
+  if(scale)stop("Sparse membership keeps implicit zeros; use prepareStatistics for implicit nuisance adjustment/scaling.")
+  if(!.gact_ids(rowFeatureID)||!.gact_ids(names(sets)))stop("Membership axes need unique nonempty IDs.")
+  indices<-lapply(sets,function(x)sort(unique(stats::na.omit(match(x,rowFeatureID)))))
+  value<-Matrix::sparseMatrix(i=unlist(indices,use.names=FALSE),j=rep(seq_along(indices),lengths(indices)),
+    x=1,dims=c(length(rowFeatureID),length(sets)),dimnames=list(rowFeatureID,names(sets)))
+  if(format=="sparse")return(value)
+  return(gbase::matrix_operator(value,storage=match.arg(representation),maximum_bytes=memory_mb*1024^2,threads=1))
+ }
  sets <- gbase::mapSets(sets=sets,rsids=rowFeatureID, index=TRUE)
  W <- matrix(0,nrow=length(rowFeatureID), ncol=length(sets))
  colnames(W) <- names(sets)
@@ -438,7 +452,16 @@ getFeatureDB <- function(GAlist=GAlist, feature=NULL, featureID=NULL, format="li
 #' }
 #' @export
 #'
-getMarkerStat <- function(GAlist=NULL, studyID=NULL, what="all", format="list", rm.na=TRUE, adjN=FALSE, maf=NULL, rsids=NULL, cpra=NULL) {
+#' @param matrix_dir Prepared writeMarkerStat directory used by format="matrix".
+#' @param matrix_memory_mb Managed-resource/read budget in MiB for prepared matrix access.
+getMarkerStat <- function(GAlist=NULL, studyID=NULL, what="all", format="list", rm.na=TRUE, adjN=FALSE, maf=NULL, rsids=NULL, cpra=NULL,
+                          matrix_dir=NULL,matrix_memory_mb=1024) {
+ if(identical(format,"matrix")) {
+  if(!identical(what,"z")||!is.null(cpra)||!is.null(maf)||!identical(adjN,FALSE))
+   stop("Prepared matrix access requires what = 'z', without cpra, MAF or sample-size transformations.")
+  resource<-.gact_cached_marker_matrix(GAlist,matrix_dir,matrix_memory_mb)
+  return(readMarkerStat(resource,studyID=studyID,rsids=rsids,rm.na=rm.na))
+ }
 
  if(is.null(studyID)) studyID <- GAlist$study$id
  if(!length(studyID) || anyNA(studyID)) stop("Provide nonempty study IDs.")

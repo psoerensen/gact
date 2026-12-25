@@ -13,10 +13,15 @@ getMarkerStat(
   adjN = FALSE,
   maf = NULL,
   rsids = NULL,
-  cpra = NULL
+  cpra = NULL,
+  matrix_dir = NULL,
+  matrix_memory_mb = 1024
 )
 }
 \arguments{
+\item{matrix_dir}{Prepared matrix directory for format="matrix"; NULL resolves the registered/default matrix.}
+\item{matrix_memory_mb}{Managed-resource/read budget in MiB for prepared matrix access.}
+
 \item{GAlist}{A list object providing information and infrastructure of the genomic association database.}
 
 \item{studyID}{A vector of study IDs for which statistics are to be retrieved.}
@@ -25,7 +30,7 @@ getMarkerStat(
 types like "rsids", "b", "seb", "eaf", "ea", "nea", "z", "p" (default: "all").
 For studies ingested with Z-only storage, use \code{what = "z"}.}
 
-\item{format}{Specifies the format of the output; either "list" or "data.frame" (default: "list").}
+\item{format}{Specifies the format of the output; "list", "data.frame", or bounded prepared "matrix" for what="z" (default: "list").}
 
 \item{rm.na}{Remove missing rows (default TRUE). For a single GWAS with
 \code{what = "all"}, missing optional fields such as \code{n} and \code{eaf} are allowed.
@@ -61,3 +66,5 @@ specific statistics like effect sizes, standard errors, p-values, etc., for one 
 With rm.na=FALSE, allele metadata is provided when the database marker file is available.
 Single-study output includes Z-scores derived from b/seb. Multiple studies remain a list
 of marker-by-study matrices, retaining missing scores and sample sizes.}
+
+\seealso{\code{\link{readMarkerStat}}}

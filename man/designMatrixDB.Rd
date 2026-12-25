@@ -9,7 +9,10 @@ designMatrixDB(
   feature = NULL,
   featureID = NULL,
   rowFeatureID = NULL,
-  scale = FALSE
+  scale = FALSE,
+  format = c("dense", "sparse", "operator"),
+  representation = c("unit", "csc", "packed"),
+  memory_mb = 1024
 )
 }
 \arguments{
@@ -21,6 +24,9 @@ designMatrixDB(
 
 \item{rowFeatureID}{Ordered row identifiers. NULL uses the unique members of the selected sets.}
 
+\item{format}{Dense compatible default, sparse Matrix CSC, or native operator.}
+\item{representation}{Explicit native storage.}
+\item{memory_mb}{Native resource and workspace budget in MiB.}
 \item{scale}{Standardize each membership column with base scale().}
 }
 \value{

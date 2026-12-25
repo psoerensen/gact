@@ -83,7 +83,20 @@ The installed gact downstream interface checks passed 264 assertions against
 the repaired gbase/gbayes working-tree candidate. The complete gbayes source
 check passed 8,189 assertions with zero errors/warnings, two notes and three
 optional skips. Existing preparation/fitting contracts and native methods are
-reused. The tested I1-I8 infrastructure remains separate uncommitted work;
+reused. The tested I1-I8 infrastructure has a separate development checkpoint;
 this evidence does not publish those interfaces or establish biological/HPC
 qualification. See the [repair report](../../gminer/docs/benchmarks/gbayes-qualification-repair-20261225.md)
 for build/source identities, original failures, commands and exclusions.
+
+
+## Scalable infrastructure in local development
+
+Ordinary package interfaces now expose sparse/native designs, persistent bounded
+FP64 matrix reads, common-mask C/S/Q preparation, verified atomic caches,
+trait/layer increments and training-only chromosome holdouts. Inference delegates
+to the existing gbayes samplers with dense, sparse-low-rank or exact-factor
+coordinates. gsea raw multivariate preparation is an explicit eligible route;
+correlated-gene GLS remains gsea-owned. See the [I1–I8 inventory and scope](infrastructure/README.md)
+for measured local qualification and pending GenomeDK/scale checks. Existing
+dense/list interfaces remain supported; no release or biological qualification
+is inferred from numerical integration.

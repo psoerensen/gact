@@ -8,9 +8,9 @@ Description: Create, manage and analyse genomic associations of complex traits
     reference data and biological annotations.
 License: MIT + file LICENSE
 Encoding: UTF-8
-Imports: data.table, DT, shiny, R.utils, msigdbr, curl,
+Imports: methods, data.table, DT, shiny, R.utils, msigdbr, curl,
     jsonlite, openssl, parallel, stringr, gbase (>= 0.1.3.1)
-Suggests: testthat (>= 3.0.0), yaml, ggplot2, gbayes (>= 0.1.1), gcorr (>= 0.1.9),
+Suggests: Matrix, testthat (>= 3.0.0), yaml, ggplot2, gbayes (>= 0.1.1), gcorr (>= 0.1.9),
     glma (>= 0.1.2), gmap (>= 0.1.1), gscore (>= 0.1.1), gsea (>= 0.1.1), gsim
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
