@@ -39,3 +39,51 @@ Use `x <- registerPackedLD(x, directory)` on a GRCh38 descriptor with
 the corresponding marker matrix. Call `readPackedLD(x, "EUR", 22, block=1)`
 or select `rsids` or a closed `region`. Read GWAS statistics on the returned
 `gwas_rows` in order. The dense result is bounded by the requested budget.
+
+## Verification and paired benchmarks
+
+Run `seal.sh` after the seven conversions. It checks every archive and
+product against the recorded SHA-256 digests, requires all autosomes, marks
+the derived files read-only and writes a new collection index. Save its
+printed digest independently. Do not edit an admitted collection in place.
+
+Submit each driver as a separate Slurm job from the private workspace.
+Use one CPU and record source revision, compiler, SDK and resource digests.
+Keep the checked inputs and job logs with the results. Only accept output
+after successful exit and `sha256sum -c verified` in its job directory.
+
+* `validate.sh` requires `renv` (R prefix) and `sdk` (native prefix with
+  sibling rlib). It takes a shared GWAS lock, verifies the frozen 25 and
+  100 prefixes, overlays the pinned reader and checks two chromosome slices.
+  Include `R/packed_ld.R` alongside the benchmark tree. Score products use
+  complete rows per study prefix. The 4 and 6 column subsets are positional.
+* `compare.sh` requires `compiler`, `sdk`, `header` (pinned packed header
+  directory), `controls` (joint executable with score_likelihood.py in its
+  parent), and `regions` (approved chromosome directories). The owner
+  fixture contains 16 groups of eight BIM-ordered markers, 503 allele-1
+  dosages per marker, 102 score rows and a binary regulatory indicator.
+  The first six score rows use original indices 0, 2, 4, 5, 13 and 14.
+  The final two contribute only to aggregate sensitivity checks.
+* Set `REPLICATES` and `SWEEPS` explicitly for longer simulations. Set
+  `ADAPTIVE_ONLY=1`, `renv` and `profile_sdk` for the installed gact
+  adaptive model. Use the same input receipts for paired comparisons.
+
+Compare signed Pearson LD, a rounded 503 control, and both EUR panels.
+The first four common markers per eligible group enter all models together
+only when every minimum eigenvalue is at least 1e-5. Record discarded groups.
+For L = Q D Q' and scores Z, the whitened statistic is W'W with
+W = D^(-1/2) Q' Z. Compare it with Z' solve(L,Z). Never shift the spectrum
+to admit a group. The regional LDSC simulation uses N equal to the marker
+count so the slope is on the simulated effect scale. Sparse annotations
+and limited LD variation can invalidate this diagnostic as an estimator.
+
+## Qualification limits
+
+In the initial two-chromosome check, the two EUR panels agreed on the
+selected common markers. Both 512-marker EUR slices were indefinite.
+Packed multiplication reproduced the decoded double reference, but CSR
+was faster on separated regional subsets. Short joint chains had frequent
+convergence warnings. Longer runs reduced those warnings. Regional LDSC
+failed to recover the simulated covariance reliably. These checks support
+explicit operator use and sensitivity analysis only. Do not infer that a
+specific production sampler, covariance estimator or ranking is qualified.
