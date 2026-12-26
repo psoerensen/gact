@@ -105,7 +105,13 @@ def run():
     assert np.all((X>=0)&(X<=2))
     Z=np.fromfile(d/"z","<f8").reshape(102,128).T
     ann=np.fromfile(d/"reg","<f8")
-    L=np.corrcoef(X)
+    # The dense annotation engine requires bitwise symmetry. Form the
+    # standardized Gram once and check it against the Pearson reference.
+    centered=X-X.mean(axis=1,keepdims=True)
+    unit=centered/np.linalg.norm(centered,axis=1,keepdims=True)
+    L=unit@unit.T
+    assert np.max(abs(L-np.corrcoef(X)))<1e-13
+    L=np.tril(L,-1)+np.tril(L,-1).T+np.eye(len(X))
     refs={"503":L,"503q":np.rint(L*127)/127}
     good=np.ones(128,bool)
     for panel in ("EUR",wide):
