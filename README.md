@@ -52,3 +52,11 @@ GAlist <- gact::ingestGWAS(GAlist, "GCST90274421")
 Check `GAlist$ingest_report` for the status and quality-control counts.
 [Installation and recipe
 routes](https://psoerensen.github.io/gact/guide/getting-started.html)
+
+### Experimental biological ranking
+
+With standalone gbayes built against the matching profile-training SDK,
+run the [worked GWAS example](inst/examples/prioritize.R) and see
+`?prioritizeGWAS`. Use small aligned LD blocks. Larger native benchmarks
+can run separately in gminer. Neither gminer nor a full suite installation
+is required for this workflow.
