@@ -90,7 +90,10 @@ def mapping(c, region):
 
 
 def convert(panel, c, lookup, source):
-    d = Path("raw") / panel / ("chr_" + c)
+    root = Path("raw") / panel
+    if panel == "EUR_18m_variants":
+        root = root / "int8"
+    d = root / ("chr_" + c)
     a = json.loads((d / ".zattrs").read_text())
     ancestry = panel.split("_")[0]
     assert a["Ancestry"] == ancestry and a["Genome build"] == "GRCh37"

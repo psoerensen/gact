@@ -34,3 +34,8 @@ order. Use the actual marker map. Cross-block values are structural zeros.
 Neither positive definiteness nor unquantised LD is implied. Preserve the
 per-file sample size separately from the Zenodo description. The EUR panel
 is drawn from UK Biobank and can overlap Pan-UKB summary studies.
+
+Use `x <- registerPackedLD(x, directory)` on a GRCh38 descriptor with
+the corresponding marker matrix. Call `readPackedLD(x, "EUR", 22, block=1)`
+or select `rsids` or a closed `region`. Read GWAS statistics on the returned
+`gwas_rows` in order. The dense result is bounded by the requested budget.

@@ -138,3 +138,5 @@ export(trainingStatistics)
 
 export(readStatistics)
 export(prioritizeGWAS)
+export(registerPackedLD)
+export(readPackedLD)

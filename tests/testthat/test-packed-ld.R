@@ -1,0 +1,38 @@
+test_that("packed LD preserves signed correlations, marker order and block zeros", {
+  d <- tempfile()
+  dir.create(d)
+  on.exit(unlink(d, recursive=TRUE))
+  dir.create(file.path(d, "matrix"))
+  ga <- list(assembly="GRCh38", dirs=c(gstat=d), rsids=letters[1:4])
+  ref <- data.frame(rsids=ga$rsids, chr=1, pos=11:14, ea="A", nea="C")
+  data.table::fwrite(ref, file.path(d,"matrix","markers.tsv"), sep="\t")
+  row <- c(2,1,3,4)
+  m <- data.frame(rsid=ga$rsids[row], row=row, pos=ref$pos[row], ea="A", nea="C",
+                  block=c(1,1,1,2))
+  b <- data.frame(block=1:2, first=c(1,4), count=c(3,1), offset=c(0,3))
+  data.table::fwrite(m,file.path(d,"markers.tsv"),sep="\t")
+  data.table::fwrite(b,file.path(d,"blocks.tsv"),sep="\t")
+  writeBin(c(-127L,64L,-5L),file.path(d,"r.i8"),size=1)
+  files <- c("markers.tsv","blocks.tsv","r.i8")
+  hashes <- setNames(lapply(file.path(d,files),gact:::.packed_ld_hash),files)
+  meta <- list(format="packed-ld-v1",panel="X",chromosome=1,build="GRCh38",
+               source_build="GRCh37",scale=127,sha256=hashes,archive_sha256=strrep("b",64),
+               retained=4,blocks=2,codes=3)
+  jsonlite::write_json(meta,file.path(d,"manifest.json"),auto_unbox=TRUE)
+  bad <- ga
+  bad$rsids <- rev(bad$rsids)
+  expect_error(registerPackedLD(bad,d))
+  ga <- registerPackedLD(ga,d)
+  expect_null(ga$ldPanels)
+  M <- readPackedLD(ga,"X",1,rsids=c("c","a","d","b"))
+  expect_equal(attr(M,"gwas_rows"),c(3,1,4,2))
+  expect_equal(as.vector(M),as.vector(matrix(c(1,-5/127,0,64/127,
+    -5/127,1,0,-1,0,0,1,0,64/127,-1,0,1),4)))
+  expect_equal(nrow(readPackedLD(ga,"X",1,block=2)),1)
+  expect_equal(readPackedLD(ga,"X",1,region=c(11,12))[1,2],-1)
+  expect_error(readPackedLD(ga,"X",1,rsids=c("a","a")), "repeated")
+  expect_error(readPackedLD(ga,"X",1,memory_mb=0.001), "memory_mb")
+  writeBin(1L,file.path(d,"r.i8"),size=1)
+  expect_error(readPackedLD(ga,"X",1), "changed")
+  expect_error(registerPackedLD(ga,d), "checksum")
+})
