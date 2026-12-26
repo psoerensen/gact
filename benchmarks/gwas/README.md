@@ -16,11 +16,12 @@ sbatch -J gw1-recover run.sbatch recover
 sbatch -J gw1-import25 run.sbatch ingest 25
 sbatch -J gw1-qc25 run.sbatch qc 25
 python3 report.py 25
+python3 review.py 25
 ```
 
 The optional recovery stage requires the original full files for canonical GWAS9 and GWAS10. It also checks the separate two-column export. External case counts remain separate from the descriptor.
 
-After reviewing the GWAS25 receipt, use the same import, QC and report stages with 100. Ingestion accepts only these two targets. Rerun a failed import with unchanged recipes after addressing the recorded issue. gact checks the saved descriptor, input and recipe identity and skips successful columns. Inspect any interrupted transaction and lock owner before retrying. Never infer identity from column position or a local GWAS number across databases. Quiesce readers during append and reopen afterward. Keep the 25-study catalogue and digests for comparison.
+After reviewing the GWAS25 receipt, use the same import, QC, report and review stages with 100. Ingestion accepts only these two targets. Rerun a failed import with unchanged recipes after addressing the recorded issue. gact checks the saved descriptor, input and recipe identity and skips successful columns. Inspect any interrupted transaction and lock owner before retrying. Never infer identity from column position or a local GWAS number across databases. Quiesce readers during append and reopen afterward. Keep the 25-study catalogue and digests for comparison.
 
 ## Selection and evidence
 
@@ -29,6 +30,8 @@ The initial index is a provider inventory. The nested manifests filter to both-s
 The Z-only route retains provenance and counts. Use full summaries separately for methods needing per-marker sample sizes, signed effects, SEs or frequencies. Binary balanced effective N is four times the gact case-control information value. Neither replaces per-marker N. Provider beta is not assumed to be a log odds ratio.
 
 QC compares the complete indexed matrix with its FP64 file and its own row map with the known aligned EUR export. The bounded chromosome 1 preview checks ALT orientation, beta/SE and frequencies against the backbone, using controls for binary studies. Frequency differences can reflect reference ancestry. Repeated chromosome 22 and 4,096-row timings include R allocation and result construction. Reported worker times include network and checksum verification together, then native alignment and staging. Mean-based projections omit scheduler delay, retries and publication overhead. The numerical review thresholds are operational screens. They do not establish calibration, sample independence or eligibility for a joint model.
+
+The catalogue maps accessions to one-based matrix columns. The review table adds ICD-10 groupings, shared-control cautions and known cross-release matches. Its follow-up screens use coverage below 70%, fewer than 2,000 cases, Z standard deviation above 2 or median squared Z above 0.91. These are exploratory thresholds. Polygenic signal can elevate Z dispersion. A flag calls for study-specific review, and passing these screens does not clear a trait for inference. Binary studies and quantitative measures from the same cohort can share participants even with different outcome codes.
 
 ## Read a panel
 
