@@ -68,17 +68,22 @@ def paired(rng,shape,rho):
 
 def fit(panel,L,Z,ann,truth,active,seed,cell):
     d,F,W,T,U,err=project(L,Z)
+    raw=L.astype("<f8").tobytes()+Z.astype("<f8").tobytes()
+    cov=subprocess.check_output(["./covariance",str(L.shape[1]),str(len(L))],input=raw)
+    H,A=map(float,cov.split())
+    emit("ldsc",panel=panel,cell=cell,seed=seed,H=H,A=A)
+    sweeps=int(os.getenv("SWEEPS","120"))
     for mode in ("eigen","csr","R","RC"):
         parts=[L,F.transpose(0,2,1),W.reshape(-1,2).T,Z.reshape(-1,2).T,
                U if mode=="csr" else T,np.eye(2),ann]
-        cmd=[str(controls/"joint"),str(L.shape[1]),str(len(L)),mode,str(seed),"0.15","120"]
+        cmd=[str(controls/"joint"),str(L.shape[1]),str(len(L)),mode,str(seed),"0.15",str(sweeps)]
         data=b"".join(np.asarray(v,"<f8").tobytes() for v in parts)
         a=np.fromstring(subprocess.check_output(cmd,input=data),sep=" ")
         assert len(a)==16+2*Z.size and np.isfinite(a).all()
         if mode=="eigen": ref=a[1:]
         h=a[1:16].reshape(3,5)
         mu,pip=a[16:].reshape(*Z.shape,2).transpose(3,0,1,2)
-        emit("joint",panel=panel,cell=cell,seed=seed,mode=mode,seconds=a[0],
+        emit("joint",panel=panel,cell=cell,seed=seed,mode=mode,seconds=a[0],sweeps=sweeps,
              A=a[1],H=a[6],rg=a[11],rhat=h[:,3].max(),ess=h[:,4].min(),
              coverage=bool(a[2]<=.25<=a[3]),mse=np.mean((mu-truth)**2),
              brier=np.mean((pip-active[...,None])**2),quad_error=err,
@@ -124,7 +129,7 @@ def run():
         for label,j in (("pan",4),("kaiser",100)):
             _,_,W,_,_,err=project(M[keep],Z[I,j:j+2])
             emit("sensitivity",panel=name,source=label,whitened_corr=np.corrcoef(W.reshape(-1,2).T)[0,1],error=err)
-    for i in range(12):
+    for i in range(int(os.getenv("REPLICATES","12"))):
         seed=271115+i
         rng=np.random.default_rng(seed)
         active=rng.random(I.shape)<.15
