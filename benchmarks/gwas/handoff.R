@@ -1,0 +1,18 @@
+library(gact)
+library(data.table)
+setDTthreads(2)
+ga <- readRDS("collection/GAlist_research.rds")
+d <- gminer:::.gminer_matrix_dir(ga)
+stopifnot(d==normalizePath("collection/gstat/matrix"))
+ns <- gminer:::.ldsc_database_traits(ga,d,"EUR")
+p <- fread("reports/GWAS100.tsv")
+reg <- ga$studies
+stopifnot(length(ns)==100, all(ns>0), identical(names(ns),reg$id),
+          all(ns==p$study_n_total[match(reg$accession,p$accession)]))
+i <- inventoryDB(ga,recipe_dir="collection/reviewed",counts=FALSE)
+print(table(i$studies$status,i$studies$matrix))
+stopifnot(nrow(i$studies)==100,all(i$studies$matrix),all(i$studies$status=="installed"))
+saveRDS(i,"reports/inventory100.rds")
+print(sapply(c("gbase","gact","gminer"),function(pkg)as.character(packageVersion(pkg))))
+print(table(reg$type))
+print(sum(ns>0))
