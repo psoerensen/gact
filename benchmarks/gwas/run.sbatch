@@ -19,7 +19,7 @@ export KMP_AFFINITY=disabled OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_TH
 export R_LIBS_USER="$w/lib"
 stage=${1:?stage}
 case "$stage" in
-  qc|recover)
+  qc|recover|handoff)
     : "${sdk:?path to the qualified native SDK}" "${rlib:?path to compatible gbase library}"
     export R_LIBS_USER="$w/lib:$rlib"
     export LD_LIBRARY_PATH="$sdk/lib:${CONDA_PREFIX:?}/lib:${LD_LIBRARY_PATH:-}"
@@ -36,6 +36,7 @@ case "$stage" in
     ;;
   scan) Rscript scan.R ;;
   preview) Rscript preview.R ;;
+  handoff) Rscript handoff.R ;;
   recover) Rscript recover.R && Rscript qc.R 2 ;;
   ingest|qc)
     [[ "$2" == 25 || "$2" == 100 ]]

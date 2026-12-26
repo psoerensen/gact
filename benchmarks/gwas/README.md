@@ -33,6 +33,10 @@ QC compares the complete indexed matrix with its FP64 file and its own row map w
 
 The catalogue maps accessions to one-based matrix columns. The review table adds ICD-10 groupings, shared-control cautions and known cross-release matches. Its follow-up screens use coverage below 70%, fewer than 2,000 cases, Z standard deviation above 2 or median squared Z above 0.91. These are exploratory thresholds. Polygenic signal can elevate Z dispersion. A flag calls for study-specific review, and passing these screens does not clear a trait for inference. Binary studies and quantitative measures from the same cohort can share participants even with different outcome codes.
 
+## Optional gminer compatibility check
+
+After the 100-column receipt, run `sbatch -J gw1-handoff run.sbatch handoff` with gminer 0.1.32 available. The integration probe uses that version's internal directory and study metadata readers. It requires the resolved path, ordered IDs and positive sample sizes to agree with the installed descriptor and manifest. It also checks all matrix registrations with `inventoryDB()`. No model is fitted. This stage is independent of gact installation, acquisition and indexed access.
+
 ## Read a panel
 
 ```r
