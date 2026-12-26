@@ -16,7 +16,7 @@ for c in 22 1; do
   (cd "$regions/$c"; sha256sum --quiet -c approved)
 done
 if [[ ${ADAPTIVE_ONLY:-0} == 1 ]]; then
-  export R_LIBS_USER="$sdk/../rlib" LD_LIBRARY_PATH="$sdk/lib:$renv/lib"
+  export R_LIBS_USER="${profile_sdk:?}/../rlib" LD_LIBRARY_PATH="$profile_sdk/lib:$renv/lib"
 fi
 /usr/bin/time -v "$python" -B "$drivers/compare.py" > evidence.jsonl
 sha256sum evidence.jsonl kernel covariance inputs.sha256 > verified
