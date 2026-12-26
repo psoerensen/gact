@@ -68,6 +68,14 @@ def paired(rng,shape,rho):
 
 def fit(panel,L,Z,ann,truth,active,seed,cell):
     d,F,W,T,U,err=project(L,Z)
+    if os.getenv("ADAPTIVE_ONLY")=="1":
+        cmd=[os.environ["renv"]+"/bin/Rscript","--vanilla",
+             str(Path(__file__).with_name("adaptive.R")),str(L.shape[1]),str(len(L))]
+        raw=b"".join(v.astype("<f8").tobytes() for v in (L,Z[...,0],ann,active))
+        brier,reg,bg,converged=map(float,subprocess.check_output(cmd,input=raw).split())
+        emit("adaptive",panel=panel,cell=cell,seed=seed,brier=brier,
+             regulatory=reg,background=bg,converged=converged)
+        return
     raw=L.astype("<f8").tobytes()+Z.astype("<f8").tobytes()
     cov=subprocess.check_output(["./covariance",str(L.shape[1]),str(len(L))],input=raw)
     H,A=map(float,cov.split())
