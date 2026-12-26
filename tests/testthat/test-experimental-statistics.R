@@ -50,3 +50,34 @@ test_that("gact samplers reuse owner operators without changing the model",{
     expect_match(z$provenance$gact$inference_backend,route)
   }
 })
+
+test_that("joint annotation selection respects the prepared marker axis",{
+  skip_if_not_installed("gbayes")
+  skip_if_not("gbayes_statistics" %in% getNamespaceExports("gbayes"))
+  owner <- getExportedValue("gbayes","gbayes_statistics")
+  skip_if_not(any(grepl("annotation_selection",deparse(body(owner)),fixed=TRUE)))
+  set.seed(154)
+  x <- matrix(rbinom(120,1,.4),40,3,dimnames=list(paste0("r",1:40),letters[1:3]))
+  y <- matrix(rnorm(80),40,2,dimnames=list(rownames(x),c("u","v")))
+  V <- diag(2)
+  dimnames(V) <- list(colnames(y),colnames(y))
+  fit <- function(route){
+    s <- prepareStatistics(list(L=Matrix::Matrix(x,sparse=TRUE)),y,"GRCh38","fixture",route=route)
+    prior <- list(offset=c(u=-1,v=-1),variance=c(u=.2,v=.1),
+      members=list(group=rownames(s$S)[1:2]),
+      loadings=matrix(1,2,1,dimnames=list(s$traits,"shared")),
+      rho=matrix(.3,1,1,dimnames=list("group","shared")))
+    ctl <- list(seed=918,burnin=50,draws=150)
+    z <- fitStatistics(s,"annotation_selection",V=V,prior=prior,control=ctl)
+    ref <- owner(s$C,s$S,s$Q,V,s$dimension,s$identity,"annotation_selection",prior,ctl)
+    expect_identical(z$annotation_pip,ref$annotation_pip)
+    expect_identical(z$provenance$gact$statistics_identity,s$identity)
+    z
+  }
+  d <- fit("Matrix")
+  for(route in c("direct","factor")){
+    z <- fit(route)
+    expect_equal(z$mean,d$mean,tolerance=1e-9)
+    expect_identical(z$annotation_pip,d$annotation_pip)
+  }
+})

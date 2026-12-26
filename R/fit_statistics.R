@@ -5,7 +5,7 @@
 #' @param control Passed to gbayes, with likelihood dimension bound to preparation.
 #' @param ... Existing blr/mblr arguments, including priors, seeds and continuation.
 #' @return An owner fit or experimental statistics list with the gact preparation identity.
-#' @details Experimental learned_factors, sparse_factors, covariance_mcmc and conditional_activity
+#' @details Experimental learned_factors, sparse_factors, covariance_mcmc, annotation_selection and conditional_activity
 #' use installed gbayes_statistics with named V and prior on dense, projected sparse or exact factor inputs.
 #' @details Uses the installed owner sampler, including its summaries and exact
 #' continuation contract. Numerical parity is distinct from biological calibration.
@@ -21,7 +21,7 @@ fitStatistics <- function(object,method="bayesC",memory_mb=1024,control=list(),.
   if(!is.null(control$memoryLimit)&&(!is.numeric(control$memoryLimit)||length(control$memoryLimit)!=1||
       !is.finite(control$memoryLimit)||control$memoryLimit>budget))stop("control$memoryLimit exceeds the remaining managed budget.",call.=FALSE)
   if(is.null(control$memoryLimit))control$memoryLimit<-floor(budget)
-  if(method %in% c("learned_factors","sparse_factors","conditional_activity","covariance_mcmc")){
+  if(method %in% c("learned_factors","sparse_factors","conditional_activity","covariance_mcmc","annotation_selection")){
     if(!"gbayes_statistics" %in% getNamespaceExports("gbayes"))
       stop("Install a standalone gbayes with gbayes_statistics support.",call.=FALSE)
     if(!identical(object$metadata$covariance,"independent")||
