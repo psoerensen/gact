@@ -1,0 +1,16 @@
+study	LDL	TG	Glucose	HbA1c	SBP	DBP	independence	decision
+GLGC_Willer_2013	GCST002222	GCST002216	-	-	-	-	uncertain	Pre-UKB GWAS. UK co-enrolment and joint-file ancestry and N need review.
+MAGIC_Chen_2021	-	-	GCST90002232	GCST90002244	-	-	uncertain	No UKB recruitment arm in S1. UK co-enrolment remains possible. Fasting glucose proxy.
+KPRB	-	-	-	-	GCST90992861	GCST90992865	verified independent	US cohort by design. European and West Asian stratum sensitivity only.
+GLGC_Teslovich_2010	GCST000759	GCST000758	-	-	-	-	uncertain	No UKB input identified. UK recruitment and reuse in Willer. Historical sensitivity.
+MAGIC_Dupuis_2010	-	-	GCST000568	-	-	-	uncertain	UK recruitment and MAGIC reuse. Historical fasting proxy.
+MAGIC_Wheeler_2017	-	-	-	GCST007954	-	-	uncertain	Older MAGIC release. Original only. No independent increment established.
+MAGIC_Soranzo_2010	-	-	-	GCST000803	-	-	uncertain	Original only. Older MAGIC family.
+ICBP_Ehret_2016	-	-	-	-	GCST006259	GCST006258	unsuitable	Chip subset. UKB validation and selected stage 5 estimates must be distinguished.
+Liu_2016	-	-	-	-	GCST006228	GCST006227	unsuitable	247039 variants. Exome array.
+GERA_Hoffmann	GCST007141	GCST007142	-	-	GCST007095	GCST007098	unsuitable	Multi-ancestry and original files. No native SE in SBP header. Potential KPRB overlap.
+Evangelou_2018	-	-	-	-	GCST006624	GCST006630	partially overlapping	UKB plus ICBP.
+Graham_2021	yes	yes	-	-	-	-	partially overlapping	Standard GLGC meta includes UKB. Require separately verified UKB-excluded files.
+FinnGen	screen	screen	screen	screen	screen	screen	uncertain	Access form. No equivalent open file verified.
+deCODE	screen	screen	screen	screen	screen	screen	uncertain	No directly verified Iceland-only six-trait set.
+TWB_Chen	GCST90278638	GCST90278645	GCST90278628	GCST90278632	GCST90278642	GCST90278625	unsuitable	Taiwan-only stratum outside EUR LD scope. Combined analysis also uses UKB.

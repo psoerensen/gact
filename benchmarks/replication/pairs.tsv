@@ -1,0 +1,10 @@
+accession	trait	column	family	use
+GCST002222	LDL	1	GLGC2013	secondary
+GCST002216	TG	3	GLGC2013	secondary
+GCST90002232	Glucose	5	MAGIC2021	proxy
+GCST90002244	HbA1c	6	MAGIC2021	secondary
+GCST90992861	SBP	14	KPRB	stratum_sensitivity
+GCST90992865	DBP	15	KPRB	stratum_sensitivity
+GCST000759	LDL	1	GLGC2010	historical
+GCST000758	TG	3	GLGC2010	historical
+GCST000568	Glucose	5	MAGIC2010	historical_proxy
