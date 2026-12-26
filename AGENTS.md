@@ -20,6 +20,14 @@ and a bounded check through the normal entry point. Read the applicable
 `AGENTS.md` before editing each affected repository. Keep simple local tasks
 local. Discovery does not expand edit authorization.
 
+Before substantial development, decompose the task into mathematical and
+computational operations. Search the capability inventory, historical research
+and benchmarks. Verify source and installed execution paths. Reuse or extend
+qualified components, record decisions and justify duplication or dependencies.
+Compare with existing implementations and independent numerical references.
+Preserve negative results, verify all compatible consumers and update the
+inventory when capabilities change.
+
 Read the relevant owner contract and current source. Keep
 private coordination material out of builds, tests, runtime, public evidence
 and website rendering.
