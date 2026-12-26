@@ -25,7 +25,7 @@ def extract(panel, bim):
             key=row["rsid"]
             if key not in wanted: continue
             ch,_,_,bp,a,b=wanted[key]
-            assert ch==c and int(bp)==int(row["pos"])
+            assert ch in (c,"chr"+c) and int(bp)==int(row["pos"])
             assert {a,b}=={row["ea"],row["nea"]}
             block=int(row["block"])
             _,_,_,_,_,first,n,offset=blocks[block-1]
