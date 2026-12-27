@@ -1,5 +1,8 @@
 # UK Biobank block LD preparation
 
+See the [LD6–LD10 qualification report](qualification.md) for the source
+audit, Pan comparison, numerical specifications and limits on method use.
+
 Source: Zabad et al., [Zenodo 14614207](https://doi.org/10.5281/zenodo.14614207), CC BY 4.0. Cite the [associated paper](https://doi.org/10.1016/j.ajhg.2025.05.002).
 The conversion selects markers, lifts coordinates, orients dosage and repacks signed correlations. Preserve the source archives and citation with derived resources.
 
