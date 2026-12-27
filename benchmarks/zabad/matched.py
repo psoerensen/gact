@@ -22,7 +22,7 @@ Path("build").write_text(libs+"".join(sha(Path(l.split()[2]))+"  "+l.split()[2]+
     for l in libs.splitlines() if l.strip().startswith("libg") and "=>" in l))
 
 
-def tile(c):
+def tile(c,panel="EUR"):
     f=src/(c+".json")
     assert sha(f)=={"22":"0b95b768f64aca563d473122f7abc27baaea054c118dbf2730ae2d6225b00b8c",
                     "1":"6169bff3462984bd96446a3c8d44e3cfeb888f1a9f1de942c87efa66e026ef72"}[c]
@@ -36,7 +36,7 @@ def tile(c):
     assert np.max(abs(A-A.T))<1e-10
     lookup={(r[5],r[2]):(i,r[3],r[4]) for i,r in enumerate(data["markers"])}
     matches={}
-    path=Path(os.environ["w"])/"aligned/EUR"/c/"markers.tsv"
+    path=Path(os.environ["w"])/"aligned"/panel/c/"markers.tsv"
     for r in csv.DictReader(path.open(),delimiter="\t"):
         rs=r["rsid"]
         hit=lookup.get((rs,int(r["source_bp"])))
