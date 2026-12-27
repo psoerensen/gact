@@ -158,5 +158,6 @@ def run():
 
 
 if not __debug__: raise RuntimeError("Enable assertions")
-for c in ("22","1"):
-    run()
+if __name__=="__main__":
+    for c in ("22","1"):
+        run()
