@@ -7,7 +7,7 @@ from precision import transforms, normdiag, report, wide
 from score_likelihood import gaussian
 import compare
 
-root=Path(os.environ["regions"]).parent.parent/"14503424"
+root=Path(os.environ["regions"]).parent/"14503424"
 db=Path(os.environ["db"])/"marker"
 g=Path(os.environ["g"])
 Zpath=g/"collection/gstat/matrix/z.f64.bin"
