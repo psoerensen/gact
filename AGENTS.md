@@ -61,3 +61,16 @@ At each implementation milestone, assess documentation impact in the owning sour
 where affected. Keep implementation, validation evidence, qualification scope and
 release status distinct. Scientific validation remains workflow- and method-specific;
 successful acquisition or integration does not qualify a downstream analysis.
+
+## Research priorities
+
+Before substantial methodological work consult the Gfactory master research
+roadmap (gfactory/docs/research-roadmap.md). Check the active priority,
+evidence, dependencies and remaining objectives. Reuse ecosystem capabilities.
+Keep one primary investigation. Parallel work is limited to compatible subtasks
+or independent maintenance. Preserve ongoing work, history and replay evidence.
+Log ideas in the backlog. Evaluate and close the priority before advancing.
+Use main by default. Additional branches or worktrees require explicit approval.
+Make coherent commits and pushes at verified milestones when authorized.
+Keep gact independent and preserve the gminer coordinator and drones.
+Unrelated development continues under local rules.
