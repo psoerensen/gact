@@ -1,3 +1,6 @@
 .Rproj.user
 /.Rhistory
 /src/gact.dll
+
+# R package compilation outputs
+/src/*.o
