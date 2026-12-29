@@ -839,6 +839,11 @@ buildMarkerDB <- function(input_dir, dbdir = getwd()) {
     R.utils::gzip(path, destname = paste0(path, ".gz"), remove = TRUE)
   }
   ga$rsids <- markers$rsids
+  ga <- .prepare_region_indexes(ga)
+  ga$ldRegions$GRCh38 <- lapply(ga$ldRegions$GRCh38, function(entry) {
+    entry$file <- file.path(target, "marker", basename(entry$file))
+    entry
+  })
   ga$dbdir <- target
   ga$dirs[] <- file.path(target, names(ga$dirs))
   files <- paste0(c(catalog, index), ".gz")

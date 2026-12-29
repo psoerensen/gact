@@ -18,7 +18,7 @@ test_that("writeMarkerStat exports ancestry-specific half-open GRCh37 regions", 
   expect_identical(names(published), c("EUR", "EAS"))
   expect_identical(vapply(intervals, nrow, integer(1)), c(EUR = 1703L, EAS = 1445L))
   expect_identical(c(eur_stop, eas_stop), c(1892607L, 1976558L))
-  expect_error(downloadDB(list(assembly = "GRCh38"), what = "ldetect"), "differs")
+  expect_error(downloadDB(list(assembly = "GRCh38"), what = "ldetect"), "marker directory")
   created <- suppressMessages(gact:::createDB("hsa.GRCh37.0.0.1", root))
   expect_identical(unname(tools::md5sum(vapply(created$ldRegions$GRCh37, function(x) x$file, ""))),
                    unname(tools::md5sum(files)))
@@ -129,4 +129,60 @@ test_that("writeMarkerStat exports ancestry-specific half-open GRCh37 regions", 
   wrong <- run("GRCh38", "EUR", 0, file.path(root, "wrong-build"))
   expect_identical(attr(wrong, "status"), 1L)
   expect_match(paste(wrong, collapse = "\n"), "No assocMatrix regions for GRCh38 EUR")
+})
+
+test_that("GRCh38 setup prepares reusable backbone and LD indexes before study export", {
+  root <- tempfile("regions38-")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE))
+  ga <- suppressMessages(gact:::createDB("hsa.GRCh38.0.0.1", root))
+  dir <- ga$dirs[["marker"]]
+  beds <- lapply(ga$ldRegions$GRCh38, function(x) read.delim(x$file))
+  expect_identical(vapply(beds, nrow, 0L), c(EUR = 1702L, EAS = 1444L))
+  for (d in beds) {
+    expect_identical(unique(d$chr), paste0("chr", 1:22))
+    expect_true(all(d$start < d$stop))
+    expect_true(all(vapply(split(d, d$chr), function(x)
+      all(x$start[-1] == head(x$stop, -1)), logical(1))))
+  }
+  cut <- beds$EUR$stop[1]
+  m <- data.frame(rsids = paste0("rs", 1:4), chr = 1L,
+                  pos = c(1L, cut - 1L, cut, cut + 1L), ea = "A", nea = "C")
+  data.table::fwrite(m, file.path(dir, "markers.txt.gz"))
+  ga$rsids <- rev(m$rsids)
+  ga <- downloadDB(ga, what = "ldetect")
+  receipts <- function() list.files(file.path(dir, "ld-index"), "receipt.rds", recursive = TRUE,
+                                     full.names = TRUE)
+  expect_length(receipts(), 2L)
+  path <- file.path(dir, "panel.tsv")
+  panel <- data.frame(index = 0:3, marker_id = m$rsids, chromosome = "chr1",
+                      position_bp = m$pos, allele1 = "A", allele2 = "C")
+  data.table::fwrite(panel, path, sep = "\t")
+  gl <- list(EUR = list(assembly = "GRCh38", ldfiles = c(markers = path)))
+  ga <- addLDPanels(ga, gl)
+  expect_length(receipts(), 3L)
+  before <- file.mtime(receipts())
+  ga$studyfiles <- setNames(file.path(root, paste0(letters[1:3], ".tsv")), letters[1:3])
+  for (f in ga$studyfiles) data.table::fwrite(transform(m, z = 1:4), f, sep = "\t")
+  for (n in 2:3) {
+    ga$studies <- data.frame(id = letters[seq_len(n)], ancestry = "EUR")
+    out <- writeMarkerStat(ga, file.path(root, paste0("out", n)), progress = FALSE)
+    index <- read.delim(out$ld_regions)
+    read_rows <- function(name) readBin(file.path(dirname(out$z), name), "integer",
+                                        n = 8, size = 4, endian = "little")
+    expect_identical(read_rows(read.delim(out$ld)$map), 4:1)
+    expect_identical(read_rows(index$row_pairs), c(2L,1L,1L,2L,0L,3L))
+    expect_identical(read.delim(file.path(dirname(out$z), index$regions))$count[1:2], 1:2)
+    expect_identical(readBin(out$z, "double", n = 4, endian = "little"), as.double(4:1))
+    expect_identical(file.mtime(receipts()), before)
+  }
+  data.table::fwrite(panel[1:3, ], path, sep = "\t")
+  ga <- addLDPanels(ga, gl)
+  expect_length(receipts(), 4L)
+  ga$rsids <- m$rsids
+  ga <- addLDRegions(ga)
+  expect_length(receipts(), 7L)
+  ga$ldRegions$GRCh38$EUR <- list(intervals = transform(beds$EUR, start = start + 1L))
+  ga <- addLDPanels(ga, gl)
+  expect_length(receipts(), 9L)
 })

@@ -29,7 +29,7 @@
     if (!dir.create(template)) stop("Cannot stage matrix backbone")
     panels <- if (fresh) .find_aligned_ld(dirname(marker), ancestry, ga$ldPanels)
     ga$ldPanels <- panels
-    regions <- .stage_ld_regions(ga, template)
+    regions <- .stage_region_indexes(ga, template)
     .Call(C_gact_write_z, ga$rsids, marker, character(), character(), character(),
           template, as.character(names(panels)), vapply(panels, "[[", character(1), "markers"),
           regions, if (any(nzchar(regions))) ga$assembly else "", FALSE)

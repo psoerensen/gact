@@ -42,6 +42,12 @@ Use GRCh38 for new work. Open an existing GenomeDK descriptor, install
 prepared resources locally, or build a database from source. With a matching
 recipe and a loaded `GAlist`, import a study in one call.
 
+GRCh38 marker builds and NYGC panel downloads install the lifted EUR and
+EAS LD regions automatically. To update an existing writable database, use
+`GAlist <- gact::downloadDB(GAlist, what = "ldetect")` once. The package
+selects the assembly and prepares reusable regional indexes for registered
+sparse LD panels. See [coverage and provenance](inst/extdata/ld-regions/README.md).
+
 ```r
 GAlist <- gact::ingestGWAS(GAlist, "GCST90274421")
 ```

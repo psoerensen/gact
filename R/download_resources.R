@@ -7,7 +7,7 @@
 #'
 #' @param GAlist A list object containing the structure and paths needed for the database.
 #' @param what A character string specifying which data type to download.
-#'   Use \code{"ldetect"} to install the bundled GRCh37 EUR and EAS LD region
+#'   Use \code{"ldetect"} to install the bundled GRCh37 or lifted GRCh38 EUR and EAS LD region
 #'   files in the marker directory and register their paths in GAlist.
 #'   For GRCh38, \code{"1000G"} installs the five NYGC PLINK triplets from
 #'   Zenodo record 24292610 directly in the marker directory. It verifies
@@ -58,14 +58,14 @@ downloadDB <- function(GAlist = NULL, what = NULL,
   row <- nrow(GAlist$downloads)
   GAlist$downloads$dest_file[row] <- dest
   GAlist$downloads$file_size_MB[row] <- round(sum(file.size(files)) / 1e6, 3)
-  return(GAlist)
+  return(addLDRegions(GAlist))
  }
+ if (identical(what, "ldetect")) return(addLDRegions(GAlist))
  if (isTRUE(.gact_version_metadata(GAlist$version)$local_build) &&
      !what %in% c("ensembl", "reactome", "string", "stitch", "gene_memberships")) {
   stop("Use buildMarkerDB() to build the ", GAlist$version,
        " marker catalog.")
  }
- if (identical(what, "ldetect")) return(addLDRegions(GAlist))
 
  # Ensure timeout and libcurl settings
  download_options <- options(download.file.method = "libcurl", url.method = "libcurl")

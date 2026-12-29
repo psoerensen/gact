@@ -4,6 +4,9 @@ test_that("GRCh38 downloads install verified NYGC triplets and preserve existing
   on.exit(unlink(root, recursive = TRUE))
   ga <- createDB("hsa.GRCh38.0.0.1", root)
   ga$metadata$sources <- list()
+  # Emulate an older GRCh38 installation predating bundled intervals.
+  unlink(vapply(ga$ldRegions$GRCh38, "[[", "", "file"))
+  ga$ldRegions <- NULL
   marker <- ga$dirs[["marker"]]
   writeLines("catalog", file.path(marker, "markers.txt.gz"))
   scratch <- file.path(root, "archives")
@@ -44,7 +47,9 @@ test_that("GRCh38 downloads install verified NYGC triplets and preserve existing
   before <- file.info(file.path(marker, files[1L]))$mtime
   seen <- character()
   installed <- downloadDB(ga, "1000G")
-  expect_setequal(list.files(marker), c(files, "markers.txt.gz"))
+  expect_identical(names(installed$ldRegions$GRCh38), c("EUR", "EAS"))
+  expect_setequal(list.files(marker), c(files, "markers.txt.gz",
+    "ldetect-GRCh38-EUR.bed", "ldetect-GRCh38-EAS.bed"))
   expect_identical(seen, archives)
   expect_identical(file.info(file.path(marker, files[1L]))$mtime, before)
   expect_identical(installed$downloads$status, "success")

@@ -30,7 +30,7 @@ addLDPanels <- function(GAlist, Glist) {
          assembly = panel$assembly)
   })
   GAlist$ldPanels <- setNames(references, panels)
-  GAlist
+  .prepare_region_indexes(GAlist)
 }
 
 .find_aligned_ld <- function(marker_dir, study_ancestry, panels) {
@@ -58,19 +58,18 @@ addLDPanels <- function(GAlist, Glist) {
 
 #' Register Berisa–Pickrell LD regions
 #'
-#' Installs the published EUR and EAS GRCh37 interval files in the marker
+#' Installs published GRCh37 or lifted GRCh38 EUR and EAS intervals in the marker
 #' directory. Prefer `downloadDB(GAlist, what = "ldetect")` for database setup.
 #' EAS is labelled ASN upstream. Starts are inclusive and stops are exclusive.
 #' @param GAlist A gact database descriptor.
-#' @param assembly Genome assembly of the marker catalog.
+#' @param assembly Optional assembly. Defaults to the marker catalog build.
 #' @return The updated descriptor with file paths and provenance in
 #'   GAlist$ldRegions.
 #' @export
-addLDRegions <- function(GAlist, assembly = "GRCh37") {
-  if (!identical(assembly, "GRCh37"))
-    stop("Bundled Berisa\u2013Pickrell regions are available for GRCh37.", call. = FALSE)
-  if (!is.null(GAlist$assembly) && !identical(GAlist$assembly, assembly))
+addLDRegions <- function(GAlist, assembly = NULL) {
+  if (!is.null(assembly) && !is.null(GAlist$assembly) && !identical(GAlist$assembly, assembly))
     stop("LD region assembly differs from GAlist$assembly.", call. = FALSE)
+  assembly <- .gact_catalog_build(GAlist, assembly) %||% "GRCh37"
   marker_dir <- GAlist$dirs[["marker"]]
   if (length(marker_dir) != 1L || is.na(marker_dir) || !dir.exists(marker_dir))
     stop("GAlist must point to an existing marker directory.", call. = FALSE)
@@ -93,11 +92,11 @@ addLDRegions <- function(GAlist, assembly = "GRCh37") {
     list(file = path,
          source = sprintf("https://bitbucket.org/nygcresearch/ldetect-data/raw/%s/%s/fourier_ls-all.bed",
                           revision, populations[[ancestry]]),
-         revision = revision, md5 = md5)
+         revision = revision, md5 = md5, lifted = assembly == "GRCh38")
   })
   GAlist$assembly <- assembly
   GAlist$ldRegions[[assembly]] <- setNames(entries, names(populations))
-  GAlist
+  .prepare_region_indexes(GAlist)
 }
 
 .stage_ld_regions <- function(GAlist, stage) {
@@ -135,7 +134,7 @@ addLDRegions <- function(GAlist, assembly = "GRCh37") {
     markers = normalizePath(file.path(directory, metadata$sparse$markers), winslash = "/", mustWork = TRUE),
     assembly = metadata$build,
     descriptor = file.path(directory, metadata$sparse$descriptor))
-  GAlist
+  .prepare_region_indexes(GAlist)
 }
 
 # Key file stamps by receipt name so a moved file or a missing stamp cannot
@@ -886,7 +885,7 @@ writeMarkerStat <- function(GAlist, out_dir = NULL, stat = "z", progress = TRUE)
   stage <- tempfile(".gact-z-", tmpdir = parent)
   if (!dir.create(stage)) stop("Cannot create the Z matrix staging directory.", call. = FALSE)
   on.exit(unlink(stage, recursive = TRUE), add = TRUE, after = FALSE)
-  region_files <- .stage_ld_regions(GAlist, stage)
+  region_files <- .stage_region_indexes(GAlist, stage)
   assembly <- if (any(nzchar(region_files))) GAlist$assembly else ""
   without_ld <- !ancestry %in% panels
   if (progress && any(without_ld))
@@ -896,7 +895,7 @@ writeMarkerStat <- function(GAlist, out_dir = NULL, stat = "z", progress = TRUE)
         enc2utf8(normalizePath(marker_file, winslash = "/", mustWork = TRUE)),
         files,
         enc2utf8(ids), enc2utf8(ancestry), enc2utf8(stage),
-        enc2utf8(panels), enc2utf8(panel_files), enc2utf8(region_files), enc2utf8(assembly),
+        enc2utf8(panels), enc2utf8(panel_files), region_files, enc2utf8(assembly),
         progress)
   if (file.exists(out_dir) || !file.rename(stage, out_dir))
     stop("Cannot publish the Z matrix directory: ", out_dir, call. = FALSE)

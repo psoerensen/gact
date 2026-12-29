@@ -713,7 +713,30 @@ SEXP write_z_matrix(SEXP rsids, SEXP marker_file, SEXP paths, SEXP ids, SEXP anc
     Labels labels;
     std::vector<Marker> markers(size);
     write_markers(CHAR(STRING_ELT(marker_file, 0)), output / "markers.tsv", index, markers, labels);
+    // A backbone-only index has the same row axis on both sides.
+    // It is never registered as an LD panel.
+    SEXP backbone = Rf_getAttrib(region_files, Rf_install("backbone_beds"));
+    for (R_xlen_t i = 0; !Rf_isNull(backbone) && i < XLENGTH(backbone); ++i) {
+      const auto bed = fs::path(CHAR(STRING_ELT(backbone, i)));
+      LdRegions regions(output / bed);
+      std::map<std::uint32_t, std::string> autosomes;
+      for (int c = 1; c <= 22; ++c) {
+        const auto name = std::to_string(c);
+        if (auto key = labels.find(name)) autosomes.emplace(key, name);
+      }
+      if (size > std::numeric_limits<std::uint32_t>::max())
+        throw std::runtime_error("Backbone region row exceeds uint32 range");
+      for (std::size_t row = 0; row < size; ++row) {
+        checkpoint(row);
+        const auto at = autosomes.find(markers[row].chr);
+        if (at != autosomes.end()) regions.add(at->second, markers[row].pos, row, row);
+      }
+      regions.write(output, "backbone-" + bed.stem().string());
+    }
     if (XLENGTH(panels) != 0) {
+      SEXP cached = Rf_getAttrib(region_files, Rf_install("cached_coverage"));
+      if (!Rf_isNull(cached) && (TYPEOF(cached) != REALSXP || XLENGTH(cached) != 2 * XLENGTH(panels)))
+        throw std::runtime_error("Invalid cached LD coverage");
       auto catalog = output_file(output / "ld.tsv");
       const std::string assembly = CHAR(STRING_ELT(assembly_arg, 0));
       std::ofstream region_catalog;
@@ -728,15 +751,24 @@ SEXP write_z_matrix(SEXP rsids, SEXP marker_file, SEXP paths, SEXP ids, SEXP anc
         const auto map = ld_map_name(panel);
         const std::string bed = CHAR(STRING_ELT(region_files, i));
         if (progress) {
-          Rprintf("[writeMarkerStat] Mapping %s LD\n", panel.c_str());
+          Rprintf("[writeMarkerStat] %s %s LD\n",
+                  !bed.empty() && !Rf_isNull(cached) ? "Reusing" : "Mapping", panel.c_str());
           R_FlushConsole();
         }
-        LdRegions regions(bed.empty() ? fs::path{} : output / bed);
-        const auto count = write_ld_map(source, output / map, index, markers, labels,
-                                        bed.empty() ? nullptr : &regions);
+        const auto stem = fs::path(bed).stem().string();
+        LdCoverage count{};
+        if (!bed.empty() && !Rf_isNull(cached)) {
+          count.rows = static_cast<std::size_t>(REAL(cached)[2*i]);
+          count.matched = static_cast<std::size_t>(REAL(cached)[2*i+1]);
+          if (count.matched > count.rows || fs::file_size(output / map) != 4 * count.rows)
+            throw std::runtime_error("Inconsistent cached LD coverage");
+        } else {
+          LdRegions regions(bed.empty() ? fs::path{} : output / bed);
+          count = write_ld_map(source, output / map, index, markers, labels,
+                               bed.empty() ? nullptr : &regions);
+          if (!bed.empty()) regions.write(output, stem);
+        }
         if (!bed.empty()) {
-          const auto stem = fs::path(bed).stem().string();
-          regions.write(output, stem);
           region_catalog << panel << '\t' << assembly << '\t' << bed << '\t'
                          << stem << ".tsv\t" << stem << ".u32le.bin\n";
         }

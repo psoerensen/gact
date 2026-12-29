@@ -55,5 +55,8 @@ Region IDs are zero-based and follow the interval table. Each index record
 gives the offset and count in pairs, including for empty regions. A pair
 contains two little-endian unsigned 32-bit integers, the zero-based Z and LD
 rows, in LD order within each region. Region membership uses inclusive starts
-and exclusive stops.
+and exclusive stops. Matching regional indexes are prepared when the
+backbone and LD panels are registered. Exports reuse verified copies from
+\code{marker/ld-index} keyed by assembly, intervals, marker catalog,
+ordered marker IDs and LD marker table. Study selection does not change these keys.
 }

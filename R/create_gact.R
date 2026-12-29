@@ -346,6 +346,7 @@ gact_versions <- list(
  "hsa.GRCh38.0.0.1" = list(
   species = "Homo sapiens",
   build = "GRCh38",
+  bundled_ld_regions = TRUE,
   local_build = TRUE,
   description = "Locally built GRCh38 human marker and annotation database",
   created = "2026-11-16",

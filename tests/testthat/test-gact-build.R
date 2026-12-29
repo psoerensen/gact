@@ -136,6 +136,7 @@ test_that("gact builds both releases with their own backbone and coordinates", {
       expect_false(dir.exists(map))
     }
     if (ga$assembly == "GRCh38") {
+      expect_true(all(vapply(ga$ldRegions$GRCh38, function(x) file.exists(x$file), logical(1))))
       expect_true(file.exists(file.path(map, "index.bin")))
       expect_identical(buildLiftoverMap(ga), map)
       expect_true(any(grepl("Chromosome 1/22: checking and reading", messages, fixed = TRUE)))
