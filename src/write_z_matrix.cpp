@@ -806,7 +806,13 @@ extern "C" SEXP gact_gwas_unlock(SEXP);
 extern "C" SEXP gact_gwas_sync(SEXP, SEXP);
 
 namespace {
+extern "C" SEXP membership_session(SEXP,SEXP,SEXP);
+extern "C" SEXP membership_write(SEXP,SEXP,SEXP,SEXP,SEXP,SEXP);
+extern "C" SEXP membership_read(SEXP,SEXP,SEXP,SEXP,SEXP,SEXP);
 const R_CallMethodDef calls[] = {
+    {"C_membership_session", reinterpret_cast<DL_FUNC>(&membership_session), 3},
+    {"C_membership_write", reinterpret_cast<DL_FUNC>(&membership_write), 6},
+    {"C_membership_read", reinterpret_cast<DL_FUNC>(&membership_read), 6},
     {"C_gact_write_z", reinterpret_cast<DL_FUNC>(&write_z_matrix), 11},
     {"C_gact_recode_sumstat", reinterpret_cast<DL_FUNC>(&recode_sumstat), 5},
     {"C_gact_gwas_index", reinterpret_cast<DL_FUNC>(&gact_gwas_index), 3},
