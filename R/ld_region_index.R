@@ -5,7 +5,9 @@
   stage <- tempfile("regions-")
   if (!dir.create(stage)) stop("Cannot stage region indexes")
   on.exit(unlink(stage, recursive = TRUE))
-  .stage_region_indexes(ga, stage, prepare = TRUE)
+  keys <- .stage_region_indexes(ga, stage, prepare = TRUE)
+  for (pop in names(keys))
+    ga$ldRegions[[ga$assembly]][[pop]]$indexes <- keys[[pop]]
   ga
 }
 
@@ -27,7 +29,7 @@
   if (!dir.exists(root) && !dir.create(root) && !dir.exists(root))
     stop("Cannot create LD index directory")
   panels <- names(ga$ldPanels)
-  jobs <- list()
+  jobs <- keys <- list()
   for (i in which(nzchar(beds))) {
     pop <- panels[i]
     path <- ga$ldPanels[[i]]$markers
@@ -38,6 +40,7 @@
       key <- .membership_hash(list(axis, pop, bed_hash, kind, if (panel) .packed_ld_hash(path)))
       files <- c(if (panel) paste0("ld-", pop, ".u32le.bin"),
                  paste0(if (panel) "" else "backbone-", stem, c(".tsv", ".u32le.bin")))
+      keys[[pop]][[kind]] <- key
       jobs[[key]] <- list(i = i, panel = panel, files = files, dest = file.path(root, substr(key, 1L, 32L)))
     }
   }
@@ -91,6 +94,48 @@
       coverage[2L * j$i - c(1L, 0L)] <- receipt$coverage
     }
   }
-  if (!prepare) attr(beds, "cached_coverage") <- coverage
+  if (prepare) return(keys)
+  attr(beds, "cached_coverage") <- coverage
   beds
+}
+
+# Counts refer to aligned LD rows. Never cross a chromosome or a gap.
+.merge_ld_intervals <- function(d, minimum) {
+  stopifnot(nrow(d) > 0L, all(d$count >= 0), all(d$start < d$stop),
+            identical(d$region, seq_len(nrow(d)) - 1L))
+  m <- as.double(d$count)
+  block <- cumsum(c(TRUE, d$chr[-1L] != d$chr[-nrow(d)] |
+                         d$start[-1L] != d$stop[-nrow(d)]))
+  if (any(rowsum(m, block) < minimum))
+    stop("Minimum exceeds the aligned marker count of a contiguous chromosome segment.")
+  group <- seq_along(m)
+  while (min(m) < minimum) {
+    i <- which.min(m)
+    near <- intersect(c(i - 1L, i + 1L), which(block == block[i]))
+    j <- near[which.min(m[near])]
+    m[j] <- m[j] + m[i]
+    group[group == i] <- j
+    group[group > i] <- group[group > i] - 1L
+    m <- m[-i]
+    block <- block[-i]
+  }
+  intervals <- d[!duplicated(group), c("chr", "start", "stop")]
+  intervals$stop <- d$stop[!duplicated(group, fromLast = TRUE)]
+  list(intervals = intervals, original_to_merged = group, aligned_counts = m)
+}
+
+.merge_registered_regions <- function(ga, minimum) {
+  build <- ga$assembly
+  for (pop in names(minimum)) {
+    original <- ga$ldRegions[[build]][[pop]]
+    key <- original$indexes$panel
+    if (is.null(key)) stop("Register a matching sparse LD panel before merging ", pop, ".")
+    file <- file.path(ga$dirs[["marker"]], "ld-index", substr(key, 1L, 32L),
+                      paste0("ld-regions-", build, "-", pop, ".tsv"))
+    merged <- .merge_ld_intervals(utils::read.delim(file), minimum[[pop]])
+    merged$original <- original
+    merged$min_markers <- minimum[[pop]]
+    ga$ldRegions[[build]][[pop]] <- merged
+  }
+  .prepare_region_indexes(ga)
 }

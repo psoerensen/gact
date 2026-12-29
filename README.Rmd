@@ -55,6 +55,15 @@ GAlist <- gact::ingestGWAS(GAlist, "GCST90274421")
 Check `GAlist$ingest_report` for the status and quality-control counts.
 [Installation and recipe routes](https://psoerensen.github.io/gact/guide/getting-started.html)
 
+For an optional EUR grouping, use a separate descriptor after registering
+the sparse panel. The minimum counts aligned LD rows. The original
+regions remain the default.
+
+```r
+eur2000 <- gact::addLDRegions(GAlist, min_markers = c(EUR = 2000L))
+eur2000$ldRegions$GRCh38$EUR$original_to_merged
+```
+
 ### Experimental biological ranking
 
 With standalone gbayes built against the matching profile-training SDK,

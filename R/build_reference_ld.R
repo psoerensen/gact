@@ -62,11 +62,19 @@ addLDPanels <- function(GAlist, Glist) {
 #' directory. Prefer `downloadDB(GAlist, what = "ldetect")` for database setup.
 #' EAS is labelled ASN upstream. Starts are inclusive and stops are exclusive.
 #' @param GAlist A gact database descriptor.
+#' @param min_markers Optional named minimum aligned LD rows, e.g. c(EUR = 2000).
+#'   Affects only the returned descriptor. Omit for original regions.
 #' @param assembly Optional assembly. Defaults to the marker catalog build.
 #' @return The updated descriptor with file paths and provenance in
 #'   GAlist$ldRegions.
 #' @export
-addLDRegions <- function(GAlist, assembly = NULL) {
+addLDRegions <- function(GAlist, assembly = NULL, min_markers = NULL) {
+  if (!is.null(min_markers) &&
+      (!is.numeric(min_markers) || !length(min_markers) || !is.null(dim(min_markers)) ||
+       is.null(names(min_markers)) || anyDuplicated(names(min_markers)) ||
+       !all(names(min_markers) %in% c("EUR", "EAS")) || any(!is.finite(min_markers)) ||
+       any(min_markers < 1 | min_markers != floor(min_markers))))
+    stop("Use named positive integer thresholds such as c(EUR = 2000).")
   if (!is.null(assembly) && !is.null(GAlist$assembly) && !identical(GAlist$assembly, assembly))
     stop("LD region assembly differs from GAlist$assembly.", call. = FALSE)
   assembly <- .gact_catalog_build(GAlist, assembly) %||% "GRCh37"
@@ -96,7 +104,9 @@ addLDRegions <- function(GAlist, assembly = NULL) {
   })
   GAlist$assembly <- assembly
   GAlist$ldRegions[[assembly]] <- setNames(entries, names(populations))
-  .prepare_region_indexes(GAlist)
+  GAlist <- .prepare_region_indexes(GAlist)
+  if (is.null(min_markers)) return(GAlist)
+  .merge_registered_regions(GAlist, min_markers)
 }
 
 .stage_ld_regions <- function(GAlist, stage) {

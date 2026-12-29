@@ -186,3 +186,37 @@ test_that("GRCh38 setup prepares reusable backbone and LD indexes before study e
   ga <- addLDPanels(ga, gl)
   expect_length(receipts(), 9L)
 })
+
+test_that("optional LD merges preserve ancestry, identity and persistent maps", {
+  d <- data.frame(region = 0:3, chr = c(1,1,1,2), start = 1:4, stop = 2:5,
+                  count = c(3,1,3,5))
+  expect_identical(gact:::.merge_ld_intervals(d, 3)$original_to_merged, c(1L,1L,2L,3L))
+  d$stop[1] <- 1.5
+  expect_identical(gact:::.merge_ld_intervals(d, 3)$original_to_merged, c(1L,2L,2L,3L))
+  expect_error(gact:::.merge_ld_intervals(d, 4), "segment")
+  root <- tempfile("m-")
+  dir.create(root)
+  on.exit(unlink(root, recursive = TRUE))
+  ga <- downloadDB(list(assembly = "GRCh38", dirs = c(marker = root)), "ldetect")
+  bed <- read.delim(ga$ldRegions$GRCh38$EUR$file)
+  n <- nrow(bed)
+  m <- data.frame(rsids = paste0("rs", seq_len(n)), chr = bed$chr,
+                  pos = bed$start, ea = "A", nea = "G")
+  data.table::fwrite(m, file.path(root, "markers.txt.gz"))
+  ga$rsids <- rev(m$rsids)
+  p <- file.path(root, "panel.tsv")
+  data.table::fwrite(data.frame(index = seq_len(n)-1L, marker_id = m$rsids,
+    chromosome = m$chr, position_bp = m$pos, allele1 = "A", allele2 = "G"), p, sep = "\t")
+  ga <- addLDPanels(ga, list(EUR = list(assembly = "GRCh38", ldfiles = c(markers = p))))
+  expect_error(addLDRegions(ga, min_markers = 2), "named positive")
+  expect_error(addLDRegions(ga, min_markers = c(EAS = 2)), "matching sparse")
+  alt <- addLDRegions(ga, min_markers = c(EUR = 2))
+  a <- alt$ldRegions$GRCh38$EUR
+  expect_identical(a$original, ga$ldRegions$GRCh38$EUR)
+  expect_identical(alt$ldRegions$GRCh38$EAS, ga$ldRegions$GRCh38$EAS)
+  expect_true(all(a$aligned_counts >= 2))
+  expect_identical(a$intervals$chr[a$original_to_merged], bed$chr)
+  expect_equal(tabulate(a$original_to_merged), a$aligned_counts)
+  expect_identical(addLDRegions(alt), ga)
+  expect_identical(addLDRegions(alt, min_markers = c(EUR = 2)), alt)
+})
