@@ -1,5 +1,48 @@
 # Install and use a gact database
 
+## Open the installed GRCh38 environment
+
+For new work after review, start a fresh allocated Bash shell in the
+GenomeDK project root. Keep existing projects on their recorded environment.
+The standard installation already contains the data and packages.
+
+```bash
+source /faststorage/project/gactcore/clean-4/activate.sh
+gminer --version
+gminer capabilities
+gminer methods
+R --vanilla
+```
+
+```r
+library(gact)
+library(gminer)
+packageVersion("gact")    # 0.0.0.10
+packageVersion("gminer")  # 0.1.33
+parent <- Sys.getenv("GACT_HOME")
+ga <- gact(version="hsa.GRCh38.0.0.1", dbdir=parent, task="open")
+summaryDB(ga)
+inv <- inventoryDB(ga, counts=FALSE)
+inv$studies
+inv$versions
+subset(inv$versions, selected)
+```
+
+The activation selects the CI2 R coordinator and the original verified
+native workers. See `$GACT_HOME/manifest.json` for their separate revisions.
+For a safe demonstration, run the installed example in a fresh R session.
+It uses temporary inputs, selects a new resource, pins it and rolls back.
+
+```bash
+Rscript --vanilla "$GACT_HOME/ci2-20d4e9b/rlib/gact/examples/resource-versions.R"
+```
+
+The installation and update commands below are for separately authorised
+changes. Use a writable test database for practice. Never use a shared
+installation as a scratch directory. Keep an independent backup.
+
+## Install the package in a new environment
+
 Install gact with `R CMD INSTALL --library="$R_LIBS_USER" .` from the package
 root with an existing writable library on the R search path. See DESCRIPTION
 for dependencies. The prepared GRCh38 example requires compatible gbase
@@ -206,7 +249,10 @@ the previous collection.
 ```r
 spec$resources$database <- pin
 spec$resources$identity <- identity
+gminer::gminer(spec=spec, action="validate")
 gminer::gminer(spec=spec, action="plan")
+# Only after checking study eligibility and authorising the analysis
+# gminer::gminer(spec=spec, action="run")
 ```
 
 Use the compatible gminer wrapper with a registered GWAS specification.
