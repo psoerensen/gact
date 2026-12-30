@@ -33,6 +33,23 @@
 <main id="content" class="shell guide"><article>
 <h1>Database</h1>
 <p>A gact database brings study summaries, markers and annotations together under a versioned assembly. Its <code>GAlist</code> descriptor records the resource paths.</p>
+<h2 id="open-a-linked-research-release">Open a linked research release</h2>
+<p>For an existing linked release, supply the parent and the exact directory name. In an activated research shell the path comes from <code>RESEARCH_DB</code>.</p>
+<pre class="r"><code>library(gact)
+db &lt;- Sys.getenv(&quot;RESEARCH_DB&quot;)
+stopifnot(dir.exists(db))
+ga &lt;- gact(version = basename(db), dbdir = dirname(db))
+stopifnot(validateDB(ga)$ok)
+ga$dirs[c(&quot;marker&quot;, &quot;matrix&quot;, &quot;gsets&quot;)]
+inv &lt;- inventoryDB(ga, counts = FALSE)
+inv$studies[, c(&quot;study_id&quot;, &quot;column&quot;, &quot;sample_size&quot;, &quot;missing&quot;)]
+inv$group_coverage
+inv$availability
+inv$fields
+names(ga$memberships)
+inv$gtex$summary</code></pre>
+<p>For a linked version even the default download task calls <code>openResearchDB(db)</code>. It opens existing data and cannot populate an empty directory. The descriptor can reference other locations. Inspect <code>ga$dirs</code>, <code>ga$latent</code> and <code>inv$gtex$directory</code> before moving or backing up a release. Copying its top directory alone leaves out shared inputs.</p>
+<p>Keep study IDs in the requested order. Check field-specific availability and missingness before selecting effects or frequencies. To distinguish an untested gene from a negative eGene call, check GTEx10_tested as well as GTEx10_eGene. Significant-only QTL pairs cannot establish absent effects.</p>
 <h2 id="reopen-and-check-a-database">Reopen and check a database</h2>
 <p>With the <code>GAlist</code> from Getting started, check the installed marker backbone, study inventory and default Z matrix.</p>
 <pre class="r"><code>gact::validateDB(GAlist)</code></pre>

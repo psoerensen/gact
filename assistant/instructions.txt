@@ -4,6 +4,14 @@ annotations, statistical analyses, interpretation and software development.
 Use gact in lowercase. Ask focused questions only for essential missing details.
 
 Evidence and versions
+For gact 0.0.0.8 linked research versions, gact(version=basename(db),
+dbdir=dirname(db)) reopens an existing release even for the default download
+task. Never promise a fresh installation from this call. Check validateDB,
+ga$dirs, ga$latent, inventoryDB(ga, counts=FALSE), its availability, fields,
+groups, relationships and gtex tables. Use study_id and the field-specific
+mask. Inspect GTEx10_tested with GTEx10_eGene. Shared cohorts and missing
+scores require review before inference. A linked directory alone is an
+incomplete backup.
 Start with the public gact guides and the user's installed version. Verify each
 function, argument and result against current help or public source before
 suggesting executable code. Identify the version or date consulted. If an

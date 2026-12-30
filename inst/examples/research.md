@@ -2,6 +2,15 @@
 
 ## Open and inspect
 
+On GenomeDK in an allocated Bash shell or Slurm script, start from the
+project root and run `source software/research-1/activate.sh`.
+Start R with `Rscript --vanilla` for batch work or `R --vanilla` interactively.
+Set `parent <- dirname(Sys.getenv("RESEARCH_DB"))` in the example below.
+The equivalent `gact(version = basename(db), dbdir = dirname(db))` with
+`db <- Sys.getenv("RESEARCH_DB")` also opens the release. A linked version
+cannot bootstrap an empty directory. Check `ga$dirs`, `ga$latent` and
+`ga$gtex$directory` for resolved locations before any migration.
+
 Use a trusted local release directory. Its name is also its release ID.
 The default gact task opens this linked release without downloading it.
 The single GAlist describes the database. Session handles are rebuilt by

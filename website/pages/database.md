@@ -1,6 +1,38 @@
 A gact database brings study summaries, markers and annotations together under
 a versioned assembly. Its `GAlist` descriptor records the resource paths.
 
+## Open a linked research release
+
+For an existing linked release, supply the parent and the exact directory
+name. In an activated research shell the path comes from `RESEARCH_DB`.
+
+```r
+library(gact)
+db <- Sys.getenv("RESEARCH_DB")
+stopifnot(dir.exists(db))
+ga <- gact(version = basename(db), dbdir = dirname(db))
+stopifnot(validateDB(ga)$ok)
+ga$dirs[c("marker", "matrix", "gsets")]
+inv <- inventoryDB(ga, counts = FALSE)
+inv$studies[, c("study_id", "column", "sample_size", "missing")]
+inv$group_coverage
+inv$availability
+inv$fields
+names(ga$memberships)
+inv$gtex$summary
+```
+
+For a linked version even the default download task calls
+`openResearchDB(db)`. It opens existing data and cannot populate an empty
+directory. The descriptor can reference other locations. Inspect
+`ga$dirs`, `ga$latent` and `inv$gtex$directory` before moving or backing up
+a release. Copying its top directory alone leaves out shared inputs.
+
+Keep study IDs in the requested order. Check field-specific availability
+and missingness before selecting effects or frequencies. To distinguish an
+untested gene from a negative eGene call, check GTEx10_tested as well as
+GTEx10_eGene. Significant-only QTL pairs cannot establish absent effects.
+
 ## Reopen and check a database
 
 With the `GAlist` from Getting started, check the installed marker backbone,
