@@ -728,6 +728,21 @@ void process(const char* index_path, const char* source, const char* output, con
 const char* path(SEXP arg) { return CHAR(STRING_ELT(arg, 0)); }
 }  // namespace
 
+// Use the very same decimal parser as ingestGWAS when recovering columns
+// from retained text. Other parsers may round the last bit differently.
+extern "C" SEXP gact_gwas_decimal(SEXP values) {
+    if (TYPEOF(values) != STRSXP) Rf_error("Expected GWAS decimal strings");
+    SEXP result = PROTECT(Rf_allocVector(REALSXP, XLENGTH(values)));
+    try {
+        for (R_xlen_t i = 0; i < XLENGTH(values); ++i) {
+            SEXP field = STRING_ELT(values, i);
+            REAL(result)[i] = field == NA_STRING ? NA_REAL : real(CHAR(field));
+        }
+    } catch (const std::exception& e) { Rf_error("%s", e.what()); }
+    UNPROTECT(1);
+    return result;
+}
+
 extern "C" SEXP gact_gwas_index(SEXP markers, SEXP cpra, SEXP output) {
     try { index(path(markers), path(cpra), path(output)); }
     catch (const std::exception& e) { Rf_error("%s", e.what()); }

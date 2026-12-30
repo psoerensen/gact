@@ -58,6 +58,17 @@ validateDB <- function(GAlist, checksums = FALSE) {
         stopifnot(identical(unname(hashes), vapply(names(hashes), .packed_ld_hash, "", USE.NAMES = FALSE)))
     }, error = function(e) add("sources", paste("Shared resource changed.", conditionMessage(e))))
   }
+  root <- .study_root(GAlist)
+  if (!is.null(root)) tryCatch({
+    if (checksums) {
+      .study_check(root)
+      inventoryDB(GAlist,counts=FALSE)
+    }
+    else {
+      files <- .study_check(root,c("axis.tsv","metadata.tsv","fields.tsv"))$file
+      stopifnot(all(file.exists(file.path(root,files))))
+    }
+  },error=function(e) add("studies",conditionMessage(e)))
   if (!is.null(GAlist$gtex$stamp)) {
     tryCatch({
       info <- GAlist$gtex

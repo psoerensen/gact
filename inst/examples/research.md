@@ -27,6 +27,56 @@ physical Z column. A study-level sample size does not establish a per-marker
 sample size, sample overlap or compatibility with a given analysis. Reference
 allele frequencies describe the panel. They cannot fill missing study AF.
 
+## Scientific study discovery
+
+When the release includes science/v1, use the joined inventory. The following
+example selects European lipid studies and reads a registered effect subset.
+
+```r
+ids <- subset(inv$groups, group == "lipid_pair")$study_id
+subset(inv$studies, study_id %in% ids & ancestry == "EUR" &
+       cohort == "UK_Biobank" & grepl("LDL|HDL", description),
+       select = c(study_id, description, category, sample_size, effective_n,
+                  observed, missing, provider_qc))
+subset(inv$relationships, study_id %in% ids & related_id %in% ids)
+subset(inv$availability, study_id %in% ids)
+subset(inv$group_coverage, group == "lipid_pair")
+head(inv$region_coverage)
+available <- subset(inv$fields, field == "beta")$study_id
+if (length(available)) {
+  b <- openMarkerStat(ga, field = "beta", memory_mb = 4096)
+  tryCatch(readMarkerStat(b, rows = 1:10, studyID = available),
+           finally = closeMarkerStat(b))
+}
+```
+
+Provider categories and inferred groups can overlap. Check the source scale,
+allele, QC flags and field-specific mask before combining studies. A provider
+header establishes the schema only. Conditional overlap bounds and independent
+missingness scenarios cannot establish sampling covariance. A complete LD
+interval can still contain unavailable observations.
+
+For new studies, scan and inspect inputs with scanGWAS and inspectGWAS.
+Use getGWAS for required downloads, ingestGWAS or ingestStatDB for the
+appropriate input format and writeMarkerStat in a writable collection.
+Keep existing IDs and column order when producing a combined matrix. Check
+the new study axis and publish a new linked release with registerResearchDB,
+reusing unchanged aligned panels and banks. A combined Z file needs a new
+matrix generation. Never append to the published binary.
+
+For fields on existing studies, stage a separate science/v1 directory in a
+fresh release. Bind axis.tsv to the SHA-256 digests of markers.tsv, studies.tsv,
+GWAS_information.csv and the registered Z binary. Join metadata by ID and
+confirm accession and column. Each field.f64.bin contains little-endian
+doubles in backbone order, one contiguous vector per contributing study.
+Record one-based columns within field, counts and source evidence in fields.tsv.
+Store missing cells as NA. Check coordinates, both alleles and source values
+against the registered axis before publication. Include availability, groups,
+relationships, coverage and regions TSVs. List payload filenames and SHA-256
+in checksums.tsv and store its SHA-256 in seal. Verify in staging, publish
+the directory by rename on the same filesystem and retain its seal externally.
+This operator preparation step reuses the Z matrix unchanged.
+
 ## Register and recover
 
 Use registerResearchDB with trusted aligned reference and collection lists,

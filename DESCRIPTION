@@ -1,6 +1,6 @@
 Package: gact
 Title: Genomic Association of Complex Traits
-Version: 0.0.0.7
+Version: 0.0.0.8
 Authors@R: 
     person("Peter", "Soerensen", , "pso@r-qgg.org", role = c("aut", "cre"))
 Description: Create, manage and analyse genomic associations of complex traits

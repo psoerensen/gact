@@ -77,6 +77,12 @@ gact::summaryDB(ga)
 gact::inventoryDB(ga, counts = FALSE)$studies[, c("study_id", "column")]
 ```
 
+For releases with scientific metadata, `inventoryDB()` joins the study
+catalogue to provider evidence. Inspect `$availability` for source status,
+`$groups` and `$relationships` for related studies, and `$fields` for
+indexed subsets. Use `openMarkerStat(ga, field = "beta", memory_mb = 4096)`
+only for registered effects. The default field remains signed Z.
+
 With a TSV containing `id`, `feature` and `value`, ingest scores once and
 read selected one-based positions. Use the exact forward effect/other
 allele order for CPRA. The source assembly must match the database.

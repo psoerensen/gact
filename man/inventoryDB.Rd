@@ -16,6 +16,10 @@ sizes are the numbers recorded in the source metadata. Linked releases also
 report physical columns, missing counts, banks and resource paths.
 Registered annotations appear under registered. Membership counts
 count distinct IDs per set, or rows for stored association tables.
+Scientific releases enrich studies with provider metadata and report
+\code{availability}, \code{fields}, \code{groups}, \code{relationships},
+\code{group_coverage} and \code{region_coverage}. Overlap estimates and
+bounds are conditional scenarios.
 }
 \description{
 Reports installed study files and matrix columns, prepared recipes, marker

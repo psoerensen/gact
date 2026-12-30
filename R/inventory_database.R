@@ -14,6 +14,9 @@
 #'   report physical columns, missing counts, banks and resource paths.
 #'   Registered annotations appear under registered. Membership counts
 #'   count distinct IDs per set, or rows for stored association tables.
+#'   With a scientific study supplement, filter studies by trait, category,
+#'   ancestry or cohort. Fields, groups and relationships are keyed by
+#'   study_id. Bounds and estimated overlap are conditional scenarios.
 #' @seealso [validateDB()], [scanGWAS()], [getFeatureSets()]
 #' @export
 inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
@@ -59,7 +62,7 @@ inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
     for (k in c("GTEx10_eQTL","GTEx10_sQTL"))
       out$banks <- rbind(out$banks,data.frame(name=k,path=GAlist$memberships[[k]]$directory))
   }
-  out
+  .study_inventory(GAlist,out)
 }
 
 .gact_inventory_file <- function(path) {

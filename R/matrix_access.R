@@ -24,14 +24,35 @@
 #' @param GAlist Optional database metadata, whose ordered backbone is already aligned.
 #' @param matrix_dir Existing writeMarkerStat output; NULL resolves the registered/default matrix.
 #' @param memory_mb Managed-resource and read-workspace admission budget in MiB.
+#' @param field Default "z". Select one registered supplemental field by
+#'   name with a linked GAlist. Only studies providing that field are indexed.
 #' @return A process-local resource. Existing files are read-only and unchanged.
 #' @export
-openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024) {
+openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024,field="z") {
   required<-c("indexed_matrix_session","open_indexed_matrix","read_indexed_matrix","indexed_matrix_info","close_indexed_matrix")
   if(!all(required%in%getNamespaceExports("gbase")))stop("Update gbase to an installed build with indexed-matrix support.",call.=FALSE)
   memory_mb<-.gact_positive(memory_mb,"memory_mb");directory<-.gact_matrix_directory(GAlist,matrix_dir)
-  paths<-file.path(directory,c("z.f64.bin","studies.tsv","markers.tsv"));stamp<-.gact_matrix_stamp(paths)
+  paths<-file.path(directory,c("z.f64.bin","studies.tsv","markers.tsv"))
+  if(!identical(field,"z")){
+    if(!is.null(matrix_dir)||!is.character(field)||length(field)!=1L||
+       !grepl("^[a-z][a-z0-9_]*$",field)) stop("Use a registered field and GAlist.")
+    root <- .study_root(GAlist)
+    if(!length(root))stop("No registered study fields.")
+    paths[1:2] <- file.path(root,c(paste0(field,".f64.bin"),"fields.tsv"))
+    .study_check(root,basename(paths[1:2]))
+    .study_check(root,"axis.tsv")
+    axis <- utils::read.delim(file.path(root,"axis.tsv"))
+    stopifnot(identical(axis$z_sha256,unname(GAlist$aligned_sources[file.path(directory,"z.f64.bin")])),
+              identical(axis$markers_sha256,.packed_ld_hash(paths[3])),
+              identical(axis$studies_sha256,.packed_ld_hash(file.path(directory,"studies.tsv"))))
+  }
+  stamp<-.gact_matrix_stamp(paths)
   studies<-utils::read.delim(paths[2],colClasses="character",check.names=FALSE,stringsAsFactors=FALSE)
+  if(!identical(field,"z")){
+    studies<-studies[studies$field==field,,drop=FALSE]
+    stopifnot(nrow(studies)>0,identical(as.integer(studies$column),seq_len(nrow(studies))),
+              all(studies$study_id %in% GAlist$research$studies$study_id))
+  }
   if(!all(c("study_id","observed","missing")%in%names(studies))||!.gact_ids(studies$study_id))
     stop("Invalid prepared study catalogue.",call.=FALSE)
   rows<-stamp$bytes[1]/(8*nrow(studies))
@@ -46,7 +67,7 @@ openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024) {
   session<-getExportedValue("gbase","indexed_matrix_session")()
   native<-getExportedValue("gbase","open_indexed_matrix")(paths[1],rows,nrow(studies),session=session,
     maximum_columns=nrow(studies),maximum_result_bytes=floor((memory_mb*1024^2-resident)/2))
-  structure(list(native=native,directory=directory,rows=rows,studies=studies,row_ids=ids,
+  structure(list(native=native,directory=directory,field=field,rows=rows,studies=studies,row_ids=ids,
     stamp=stamp,memory_bytes=memory_mb*1024^2,resident_metadata_bytes=resident),class="gact_marker_matrix")
 }
 
@@ -56,7 +77,8 @@ openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024) {
 #' @param studyID Ordered study identifiers; NULL selects the prepared catalogue.
 #' @param rsids Ordered marker identifiers, requiring database backbone metadata.
 #' @param rm.na Remove rows with any non-finite score.
-#' @return A named marker-by-study Z matrix with read-plan and source attributes.
+#' @return A named marker-by-study matrix for the opened field with read-plan
+#'   and source attributes. Missing values retain their own field mask.
 #' @export
 readMarkerStat <- function(object,rows=NULL,studyID=NULL,rsids=NULL,rm.na=FALSE) {
   if(!inherits(object,"gact_marker_matrix"))stop("Expected openMarkerStat output.",call.=FALSE)
@@ -84,6 +106,7 @@ readMarkerStat <- function(object,rows=NULL,studyID=NULL,rsids=NULL,rm.na=FALSE)
     requested_rows=count,requested_traits=length(studyID),backend="gmat::IndexedMatrixReader",source_sha256=object$native$sha256)
   if("ancestry"%in%names(object$studies))attr(value,"ancestry")<-stats::setNames(object$studies$ancestry[match(studyID,object$studies$study_id)],studyID)
   attr(value,"study_id")<-studyID
+  if(!identical(object$field,"z"))attr(value,"field")<-object$field
   value
 }
 
