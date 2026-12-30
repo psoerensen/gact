@@ -82,6 +82,11 @@ See the [administration guide](inst/examples/research.md) and
 [executable annotation example](inst/examples/annotation.R) for supported
 schemas, molecular states, positional mapping and recovery.
 
+For GTEx v10, use `downloadDB(ga, "gtex", release = "v10")` and
+`prepareGTEx()` once. Reopen with `openResearchDB()` and select a tissue
+with `getGTX(ga, "V10", tissue = "Liver", resource = "expression")`.
+See the [installation and access checks](inst/examples/gtex.R).
+
 ### Experimental biological ranking
 
 With standalone gbayes built against the matching profile-training SDK,

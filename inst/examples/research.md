@@ -112,3 +112,73 @@ directory. For multiple versions or external directories, call
 registerAnnotationDB(ga, directory) and retain the returned list.
 Failed preparations remain outside the visible registry. Preserve the
 last accepted version and recheck hashes before recovering interrupted work.
+
+## Adult GTEx v10 on GRCh38
+
+Use the [executable example](gtex.R) with an open research database.
+The default legacy getGTX call still selects V8. Use explicit V10 for new
+resources. The GRCh37 legacy bundle and V7/V8 readers remain separate.
+This pinned snapshot can differ from current Portal data. Follow the
+[GTEx Portal data licence](https://gtexportal.org/home/license), acknowledge
+the Portal with the retrieval date, avoid implying endorsement and disclose
+the snapshot version when redistributing. See the [Portal file list](https://www.gtexportal.org/home/downloads/adult-gtex/)
+and [cis-QTL field definitions](https://storage.googleapis.com/adult-gtex/bulk-qtl/v10/single-tissue-cis-qtl/README_eQTL_v10.txt).
+
+Use downloadDB with what = "gtex", release = "v10". The optional resources
+vector selects public files only. The eQTL archive includes all eGene tests.
+Preparation requires all eight sources, Matrix and nanoparquet. The two
+gzip-compressed tar archives contain text lead tables and Parquet pairs.
+Tissue selection in prepareGTEx subsets the extracted QTL files before
+indexing. A prepared version is immutable. Use a separate research root
+for a different subset. Reserve room for the original downloads, extraction,
+row indices and banks. The native reference dictionary spans the variant
+lookup, while the largest individual tissue and marker membership design
+must fit in memory. Keep gtex/v10/source and gtex/v10/prepared together.
+The latter appears by atomic rename. Reopen with checksums = TRUE for a
+full audit. Ordinary opens check file presence and membership integrity.
+getGTX checks the selected source and row index before reading.
+
+Inspect inventoryDB(ga, counts = FALSE)$gtex. The sources table provides
+URLs, file sizes, retrieval times, SHA256 and available MD5 values. Cloud
+object MD5s are upstream. The supplemental UCSC MD5 was measured on the
+download. The JSON tissue API is a dated snapshot. The tissue table joins
+exact Portal IDs to GCT column names and archive labels. An unmatched label
+has unknown counts. RNA and eQTL cohort sizes are distinct and neither
+automatically supplies the per-association N.
+
+* Use resource = "variants" with a one-based partition. Source IDs encode
+  chr, position, REF, ALT and b38. Native matching uses chromosome, position,
+  ALT and REF in gact order. Only unambiguous forward SNPs qualify. A
+  conflicting REF at an existing coordinate stays unresolved, including
+  reversed pairs. No rsID rescue or strand inference. Positive alignment
+  codes in the files are one-based marker rows. The inventory labels the
+  negative codes. Original IDs retain alleles even for unsupported records.
+* GTEx's collapsed GENCODE 39 GTF uses gene IDs in transcript fields.
+  The [UCSC GENCODE 39 attributes](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/wgEncodeGencodeAttrsV39.txt.gz)
+  supply transcript metadata separately. Use genes, transcripts and links.
+  Exact IDs take priority. Otherwise only unique stable IDs after removing
+  a terminal numeric version qualify. Suffixes such as PAR_Y remain distinct.
+  Stable linkage establishes identity at the locus level only. It does not
+  certify identical transcript models. Unmatched IDs are not classified as
+  retired without authoritative history.
+* GTEx10_TPM holds RNA-SeQC 2.4.2 median TPM for mapped genes. A measured
+  zero is retained logically. Uncovered genes cannot be read as zeros.
+  Use annotationLinks for available Genesplus positions. The original GCT
+  retains unmapped rows. No abundance threshold or positional expansion
+  is applied.
+* eGenes returns every tested lead. significant_eGenes uses qval <= 0.05.
+  The quantitative qvalue view uses the stored gene positions and returns
+  NA where unavailable. Interpret GTEx10_eGene only with GTEx10_tested.
+  The latter marks mapped tests with a reported q-value. GTExV10 in
+  getFeatureSets and getMarkerSets gives lead-based views. The marker
+  helper retains its own strict threshold.
+* Select one tissue for eQTL or sQTL. Source columns remain in file order
+  with aligned gene and marker positions. Group by gene_position for gene
+  evidence and retain phenotype_id for splice events. GTEx10_eQTL and
+  GTEx10_sQTL use readMembershipDB on the marker axis. A one means at least
+  one reported significant pair. A zero describes no such reported pair.
+  Missing, untested and omitted effects cannot be separated from these
+  tables alone. Do not assign them zero effects or use this selection as
+  a complete likelihood. Neither proximity, significance nor tissue identity
+  establishes a causal mechanism. No molecular or fine-mapping bank is
+  implied by these annotations.

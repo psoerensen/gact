@@ -11,21 +11,24 @@ downloadDB(
   min_interactions = 5,
   archive = NULL,
   sha256 = NULL,
-  ancestry = "EUR"
+  ancestry = "EUR",
+  release = NULL,
+  resources = NULL
 )
 }
 \arguments{
 \item{GAlist}{A list object containing the structure and paths needed for the database.}
 
-\item{what}{A character string specifying which data type to download. Use
-\code{"ldetect"} to install the bundled GRCh37 or lifted GRCh38 EUR and EAS LD region files in
-the marker directory and register their paths in GAlist. For GRCh38,
-\code{"1000G"} installs the five NYGC PLINK triplets from Zenodo record 24292610
-directly in the marker directory. It verifies SHA-256 checksums and reuses
-files that already match the release. Use \code{"liftover"} to install a
-prepared GRCh37 to GRCh38 map into the marker directory of the matching
-GRCh38 release. Use \code{"gstat"} to install a published study collection
-into an empty inventory. Existing study inventories are protected from replacement.}
+\item{what}{A character string specifying which data type to download.
+Use \code{"ldetect"} to install the bundled GRCh37 or lifted GRCh38 EUR and EAS LD region
+files in the marker directory and register their paths in GAlist.
+For GRCh38, \code{"1000G"} installs the five NYGC PLINK triplets from
+Zenodo record 24292610 directly in the marker directory. It verifies
+SHA-256 checksums and reuses files that already match the release.
+Use \code{"liftover"} to install a prepared GRCh37 to GRCh38 map
+into the marker directory of the matching GRCh38 release.
+Use \code{"gstat"} to install a published study collection into an empty
+inventory. Existing study inventories are protected from replacement.}
 
 \item{min_combined_score}{Minimum combined score for filtering STRING/STITCH data.}
 
@@ -34,10 +37,17 @@ into an empty inventory. Existing study inventories are protected from replaceme
 \item{archive}{For \code{what = "liftover"}, a local archive or HTTPS URL
 from \code{\link[=packageLiftoverMap]{packageLiftoverMap()}}. Defaults to the configured release bundle.}
 
-\item{ancestry}{For \code{what = "panukb-ldscores"}, a population such as \code{"PanUKBB-EUR"} (default EUR).}
-
 \item{sha256}{Expected SHA-256 of the liftover archive. A local archive
 can use its accompanying \code{.sha256} file.}
+
+\item{ancestry}{For \code{what = "panukb-ldscores"}, a population such as \code{"PanUKBB-EUR"} (default EUR).}
+
+\item{release}{Use "v10" for public GRCh38 GTEx resources. Defaults to
+v10 on GRCh38. Legacy GRCh37 descriptors retain the historical bundle.}
+
+\item{resources}{Optional v10 categories (variants, genes, transcripts,
+tissues, expression, eQTL including eGenes, sQTL, readme). Tissue
+selection for these archives occurs during preparation.}
 }
 \value{
 The updated GAlist object with file paths and GAlist$downloads updated.

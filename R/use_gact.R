@@ -77,7 +77,7 @@ designMatrixDB <- function(GAlist=NULL, feature=NULL, featureID=NULL, rowFeature
 #'          \item \code{"DiseaseGenesKBplus"}: Comprehensive knowledge-based disease-gene sets.
 #'          \item \code{"DiseaseGenesTMplus"}: Comprehensive text-mined disease-gene sets.
 #'          \item \code{"ATC1Genes"}, \code{"ATC2Genes"}, \code{"ATC3Genes"}, \code{"ATC4Genes"}: ATC classification gene sets.
-#'          \item \code{"GTEx"}, \code{"GTExV7"}, \code{"GTExV8"}: GTEx project eQTL sets.
+#'          \item \code{"GTEx"}, \code{"GTExV7"}, \code{"GTExV8"}, \code{"GTExV10"}: GTEx lead variant tables.
 #'          \item \code{"GWAScatalog"}, \code{"GWAScatalogPlus"}: GWAS catalog sets.
 #'          \item \code{"String"}: STRING database protein interaction sets.
 #'          \item \code{"Stitch"}: STITCH database protein-chemical interaction sets.
@@ -104,6 +104,14 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
                       upstream=FALSE,downstream=FALSE,
                       min_combined_score=700, min_interactions=5) {
  sets <- NULL
+ if (identical(feature,"GTExV10")) {
+  tables <- getGTX(GAlist,"V10",tissue=featureID,format="list")
+  sets <- lapply(tables,function(x) {
+   data.frame(ensg=x$ensg, rsids=x$rsids,
+     cpra=sub("^chr([^_]+)_([^_]+)_([^_]+)_([^_]+)_b38$", "\\1_\\2_\\4_\\3", x$variant_id),
+     p=x$qval)
+  })
+ }
  if(feature=="GO") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"go.rds"))
  if(feature=="Pathways") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"reactome2ensg.rds"))
  if(feature=="ProteinComplexes") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"string2ensg.rds"))
@@ -357,6 +365,10 @@ getMarkerSets <- function(GAlist = NULL, feature = NULL, featureID = NULL,
   sets <- split(msigdb$ensembl_gene, f=msigdb$gs_name)
   sets <- gbase::mapSets(sets,names(msets), index=FALSE)
   sets <- lapply(sets, function(x) {unlist(msets[x])})
+ }
+ if (identical(feature,"GTExV10")) {
+  leads <- getFeatureSets(GAlist,feature,featureID)
+  sets <- lapply(leads,function(x) unique(x$rsids[!is.na(x$rsids) & !is.na(x$p) & x$p < threshold]))
  }
  if(feature%in%c("GTEx","GTExV7","GTExV8")) {
   gtexsets <- getFeatureSets(GAlist=GAlist, feature=feature)
@@ -855,12 +867,21 @@ getVEP <- function(GAlist=NULL, ensg=NULL, enst=NULL, ensp=NULL, rsids=NULL) {
 #'
 #' This function retrieves gene expression data from the GTEx project,
 #' based on the specified GTEx version, tissue type, and RSIDs (if provided).
-#' It supports both GTEx V7 and V8 versions. GTEx downloaded from here:
+#' V10 returns original fields with one-based alignment positions. Only
+#' significant pairs were prepared. Unlisted pairs have unknown effects.
 #' https://www.gtexportal.org/home/downloads/adult-gtex/qtl
 #'
 #' @param GAlist A list containing the directory path with GTEx data.
 #' @param version A character string specifying the GTEx data version,
-#'        either "V8" or "V7".
+#'        "V10", "V8" or "V7".
+#' @param resource V10 selection. Use tissues, genes, transcripts, links,
+#'   variants, expression (sparse median TPM matrix), qvalue (matrix
+#'   with NA for unavailable tests), eGenes (all tests),
+#'   significant_eGenes (q-value at most 0.05), eQTL or sQTL. Select
+#'   one tissue per significant pair query. V10 filters genes by assay
+#'   identity instead of positional windows. Matrices use installed IDs.
+#' @param partition For variants, one block number from 1 through the
+#'   inventory's variant_partitions. Each holds up to 500,000 source rows.
 #' @param rsids A vector of RSIDs for which data is to be retrieved.
 #'        If NULL, data for all available RSIDs is retrieved.
 #' @param ensg Optional Ensembl gene IDs. Retrieves variants from the gene
@@ -895,7 +916,11 @@ getVEP <- function(GAlist=NULL, ensg=NULL, enst=NULL, ensp=NULL, rsids=NULL) {
 #'
 #' @export
 getGTX <- function(GAlist = NULL, version = "V8", rsids = NULL, ensg=NULL,
-                   tissue = NULL, cls=NULL, format = "data.frame") {
+                   tissue = NULL, cls=NULL, format = "data.frame", resource = "eGenes",
+                   partition = NULL) {
+ if (identical(toupper(version),"V10"))
+  return(.gtex_get(GAlist,resource,tissue,rsids,ensg,format,partition))
+ if (!missing(resource)) stop("Resource selection requires V10.")
 
  # Initialize an empty list to store results
  gtx <- list()

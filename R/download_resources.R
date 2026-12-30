@@ -16,6 +16,11 @@
 #'   into the marker directory of the matching GRCh38 release.
 #'   Use `"gstat"` to install a published study collection into an empty
 #'   inventory. Existing study inventories are protected from replacement.
+#' @param release Use "v10" for public GRCh38 GTEx resources. Defaults to
+#'   v10 on GRCh38. Legacy GRCh37 descriptors retain the historical bundle.
+#' @param resources Optional v10 categories (variants, genes, transcripts,
+#'   tissues, expression, eQTL including eGenes, sQTL, readme). Tissue
+#'   selection for these archives occurs during preparation.
 #' @param min_combined_score Minimum combined score for filtering STRING/STITCH data.
 #' @param min_interactions Minimum number of interactions for filtering STRING/STITCH data.
 #' @param archive For `what = "liftover"`, a local archive or HTTPS URL
@@ -28,7 +33,12 @@
 #' @export
 downloadDB <- function(GAlist = NULL, what = NULL,
                        min_combined_score = 900, min_interactions = 5,
-                       archive = NULL, sha256 = NULL, ancestry = "EUR") {
+                       archive = NULL, sha256 = NULL, ancestry = "EUR",
+                       release = NULL, resources = NULL) {
+ if (identical(what, "gtex") &&
+     (!is.null(release) || !is.null(resources) || identical(.gact_catalog_build(GAlist), "GRCh38")))
+   return(.gtex_download(GAlist, release %||% "v10", resources))
+ if (!is.null(release) || !is.null(resources)) stop("GTEx options require what = 'gtex'.")
  .check_shared(GAlist)
 
  if (!is.character(what) || length(what) != 1L || is.na(what) || !nzchar(what))

@@ -359,6 +359,7 @@ gact_versions <- list(
   created = "2026-11-16",
   sources = list(
    `1000G` = "10.5281/zenodo.24292610",
+   gtex = "https://storage.googleapis.com/adult-gtex/",
    ensembl = paste(
     "https://ftp.ensembl.org/pub/release-109/tsv/homo_sapiens/Homo_sapiens.GRCh38.109.entrez.tsv.gz",
     "https://ftp.ensembl.org/pub/release-109/gtf/homo_sapiens/Homo_sapiens.GRCh38.109.gtf.gz",

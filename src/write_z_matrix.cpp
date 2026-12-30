@@ -830,6 +830,8 @@ SEXP write_z_matrix(SEXP rsids, SEXP marker_file, SEXP paths, SEXP ids, SEXP anc
 
 extern "C" SEXP gact_gwas_index(SEXP, SEXP, SEXP);
 extern "C" SEXP gact_gwas_check_ids(SEXP, SEXP);
+extern "C" SEXP gact_variant_table(SEXP, SEXP, SEXP);
+extern "C" SEXP gact_variant_rows(SEXP, SEXP, SEXP);
 extern "C" SEXP gact_annotation_lookup(SEXP, SEXP, SEXP);
 extern "C" SEXP gact_annotation_intervals(SEXP, SEXP, SEXP);
 extern "C" SEXP gact_gwas_liftover_index(SEXP, SEXP);
@@ -851,6 +853,8 @@ const R_CallMethodDef calls[] = {
     {"C_gact_recode_sumstat", reinterpret_cast<DL_FUNC>(&recode_sumstat), 5},
     {"C_gact_gwas_index", reinterpret_cast<DL_FUNC>(&gact_gwas_index), 3},
     {"C_gact_gwas_check_ids", reinterpret_cast<DL_FUNC>(&gact_gwas_check_ids), 2},
+    {"C_gact_variant_table", reinterpret_cast<DL_FUNC>(&gact_variant_table), 3},
+    {"C_gact_variant_rows", reinterpret_cast<DL_FUNC>(&gact_variant_rows), 3},
     {"C_gact_annotation_lookup", reinterpret_cast<DL_FUNC>(&gact_annotation_lookup), 3},
     {"C_gact_annotation_intervals", reinterpret_cast<DL_FUNC>(&gact_annotation_intervals), 3},
     {"C_gact_gwas_liftover_index", reinterpret_cast<DL_FUNC>(&gact_gwas_liftover_index), 2},

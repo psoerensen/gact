@@ -58,6 +58,17 @@ validateDB <- function(GAlist, checksums = FALSE) {
         stopifnot(identical(unname(hashes), vapply(names(hashes), .packed_ld_hash, "", USE.NAMES = FALSE)))
     }, error = function(e) add("sources", paste("Shared resource changed.", conditionMessage(e))))
   }
+  if (!is.null(GAlist$gtex$stamp)) {
+    tryCatch({
+      info <- GAlist$gtex
+      stopifnot(identical(info$stamp, .gact_matrix_stamp(info$stamp$paths)))
+      if (checksums) {
+        paths <- c(file.path(info$directory,names(info$hashes)),
+                   file.path(dirname(info$directory),"source",info$sources$file))
+        stopifnot(all(vapply(paths,.packed_ld_hash,"") == c(info$hashes,info$sources$sha256)))
+      }
+    }, error=function(e) add("gtex",conditionMessage(e)))
+  }
   marker <- valid_dir("marker")
   gstat <- valid_dir("gstat")
   if (length(marker)) {

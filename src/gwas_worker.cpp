@@ -28,6 +28,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <unordered_map>
 
 #define R_NO_REMAP
 #include <Rinternals.h>
@@ -754,6 +755,95 @@ extern "C" SEXP gact_annotation_intervals(SEXP path_, SEXP ranges, SEXP budget) 
             UNPROTECT(1);
         }
     } catch (const std::exception& e) { Rf_error("%s", e.what()); }
+    UNPROTECT(1);
+    return result;
+}
+
+// Temporary source-ID dictionary for tissue partitions. Positive entries
+// are one-based forward matches. Negative entries are diagnostic codes.
+// Both datasets declare the same reference genome, so REF conflicts
+// (including a reversed pair) are not valid forward SNPs.
+namespace {
+struct VariantEntry { int result; unsigned seen = 0; };
+using VariantMap = std::unordered_map<string, VariantEntry>;
+void release_variants(SEXP ptr) {
+    delete static_cast<VariantMap*>(R_ExternalPtrAddr(ptr));
+    R_ClearExternalPtr(ptr);
+}
+int forward_variant(Catalog& catalog, string_view id) {
+    auto f = fields<5>(id, '_');
+    require(f[4] == "b38", "Expected GRCh38 variant");
+    int chr = chromosome(f[0]), pos = integer(f[1]);
+    int ref = allele(f[2]), alt = allele(f[3]);
+    if (chr < 1 || chr > 25 || pos < 1 || ref < 0 || alt < 0 || ref == alt) return -4;
+    auto [direct, reverse] = catalog.orientations(key(chr, pos, alt, ref));
+    if ((direct && reverse) || catalog.duplicate(direct) || catalog.duplicate(reverse)) return -2;
+    if (direct) return catalog.marker[direct->row].shared ? -2 : int(direct->row + 1);
+    auto locus = catalog.interval(chr, pos, pos);
+    return locus.first == locus.second ? -1 : -3;
+}
+}
+
+extern "C" SEXP gact_variant_table(SEXP index, SEXP source, SEXP directory) {
+    SEXP ptr = PROTECT(R_MakeExternalPtr(nullptr, Rf_install("gact_variants"), R_NilValue));
+    R_RegisterCFinalizerEx(ptr, release_variants, TRUE);
+    try {
+        Catalog catalog(path(index));
+        auto table = new VariantMap;
+        R_SetExternalPtrAddr(ptr, table);
+        Gzip input(path(source), "rb");
+        string line;
+        require(input.read(line) && line.find("variant_id\tchr\tpos\tref\talt\t") == 0,
+                "Invalid variant reference header");
+        std::unique_ptr<Gzip> output;
+        size_t rows = 0;
+        while (input.read(line)) {
+            auto f = fields<8>(line, '\t');
+            string id(f[0]);
+            int result = forward_variant(catalog, id);
+            require(table->emplace(id, VariantEntry{result}).second, "Duplicate reference variant");
+            if (rows % 500000 == 0) {
+                if (output) output->finish();
+                string file = string(path(directory)) + "/" + std::to_string(rows/500000 + 1) + ".tsv.gz";
+                output.reset(new Gzip(file.c_str(), "wb1"));
+                output->write("variant_id\tsource_rsid\talignment\n");
+            }
+            output->write(id);
+            output->write("\t");
+            output->write(f[6]);
+            output->write("\t" + std::to_string(result) + "\n");
+            ++rows;
+        }
+        require(rows > 0, "Empty variant reference");
+        output->finish();
+    } catch (const std::exception& e) { Rf_error("%s", e.what()); }
+    UNPROTECT(1);
+    return ptr;
+}
+
+extern "C" SEXP gact_variant_rows(SEXP ptr, SEXP ids, SEXP mask) {
+    if (TYPEOF(ptr) != EXTPTRSXP || R_ExternalPtrTag(ptr) != Rf_install("gact_variants") ||
+        !R_ExternalPtrAddr(ptr) || TYPEOF(ids) != STRSXP) Rf_error("Invalid variant dictionary");
+    auto& table = *static_cast<VariantMap*>(R_ExternalPtrAddr(ptr));
+    int flag = Rf_asInteger(mask);
+    SEXP result = PROTECT(Rf_allocVector(INTSXP, XLENGTH(ids) ? XLENGTH(ids) : 5));
+    int* out = INTEGER(result);
+    if (!XLENGTH(ids)) {
+        std::fill_n(out, 5, 0);
+        for (auto& pair : table) {
+            auto x = pair.second;
+            if (!flag || (x.seen & flag)) ++out[x.result > 0 ? 0 : -x.result];
+        }
+    } else {
+        try {
+            for (R_xlen_t i = 0; i < XLENGTH(ids); ++i) {
+                auto it = table.find(CHAR(STRING_ELT(ids, i)));
+                require(it != table.end(), "Association missing from variant reference");
+                it->second.seen |= flag;
+                out[i] = it->second.result;
+            }
+        } catch (const std::exception& e) { Rf_error("%s", e.what()); }
+    }
     UNPROTECT(1);
     return result;
 }

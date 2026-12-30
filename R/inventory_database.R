@@ -50,6 +50,15 @@ inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
   if (length(GAlist$annotations))
     out$registered <- do.call(rbind, lapply(GAlist$annotations, as.data.frame))
   out$annotation_versions <- .annotation_versions(GAlist)
+  if (!is.null(GAlist$gtex$release)) {
+    out$gtex <- GAlist$gtex
+    x <- out$gtex$summary
+    out$annotations <- rbind(out$annotations,data.frame(resource=paste("GTEx",x$resource),
+      build=build,release=out$gtex$release,file=out$gtex$directory,
+      status="installed",features=x$tissues,memberships=NA_real_))
+    for (k in c("GTEx10_eQTL","GTEx10_sQTL"))
+      out$banks <- rbind(out$banks,data.frame(name=k,path=GAlist$memberships[[k]]$directory))
+  }
   out
 }
 

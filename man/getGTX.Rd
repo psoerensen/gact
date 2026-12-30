@@ -11,22 +11,22 @@ getGTX(
   ensg = NULL,
   tissue = NULL,
   cls = NULL,
-  format = "data.frame"
+  format = "data.frame",
+  resource = "eGenes",
+  partition = NULL
 )
 }
 \arguments{
 \item{GAlist}{A list containing the directory path with GTEx data.}
 
 \item{version}{A character string specifying the GTEx data version,
-either "V8" or "V7".}
+"V10", "V8" or "V7".}
 
 \item{rsids}{A vector of RSIDs for which data is to be retrieved.
 If NULL, data for all available RSIDs is retrieved.}
 
 \item{ensg}{Optional Ensembl gene IDs. Retrieves variants from the gene
 marker sets and uses them in place of \code{rsids}.}
-
-\item{cls}{Legacy argument. Use \code{NULL} to read the available columns.}
 
 \item{tissue}{A vector of tissue names for which data is to be retrieved.
 Possible tissues include: "Adipose_Subcutaneous", "Adipose_Visceral_Omentum",
@@ -46,8 +46,20 @@ Possible tissues include: "Adipose_Subcutaneous", "Adipose_Visceral_Omentum",
 "Thyroid", "Uterus", "Vagina", "Whole_Blood".
 If NULL, data for all available tissues is retrieved.}
 
+\item{cls}{Legacy argument. Use \code{NULL} to read the available columns.}
+
 \item{format}{A character string specifying the output format,
 either "data.frame" or "list".}
+
+\item{resource}{V10 selection. Use tissues, genes, transcripts, links,
+variants, expression (sparse median TPM matrix), qvalue (matrix
+with NA for unavailable tests), eGenes (all tests),
+significant_eGenes (q-value at most 0.05), eQTL or sQTL. Select
+one tissue per significant pair query. V10 filters genes by assay
+identity instead of positional windows. Matrices use installed IDs.}
+
+\item{partition}{For variants, one block number from 1 through the
+inventory's variant_partitions. Each holds up to 500,000 source rows.}
 }
 \value{
 A list or a data frame (based on the \code{format} parameter)
@@ -56,7 +68,8 @@ containing gene expression data.
 \description{
 This function retrieves gene expression data from the GTEx project,
 based on the specified GTEx version, tissue type, and RSIDs (if provided).
-It supports both GTEx V7 and V8 versions. GTEx downloaded from here:
+V10 returns original fields with one-based alignment positions. Only
+significant pairs were prepared. Unlisted pairs have unknown effects.
 https://www.gtexportal.org/home/downloads/adult-gtex/qtl
 }
 \examples{
@@ -64,4 +77,5 @@ https://www.gtexportal.org/home/downloads/adult-gtex/qtl
 GAlist <- list(dbdir = "path/to/GTEx/data")
 gtx_data <- getGTX(GAlist, version = "V8", tissue = c("Liver", "Heart"))
 }
+
 }

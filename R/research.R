@@ -134,7 +134,7 @@ openResearchDB <- function(directory, checksums = FALSE) {
       else message("Choose a version with registerAnnotationDB() for ", basename(dirname(paths[1L])))
     }
   }
-  ga
+  .gtex_register(ga, checksums)
 }
 
 .check_shared <- function(GAlist) {

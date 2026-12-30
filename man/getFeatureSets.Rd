@@ -36,7 +36,7 @@ Valid features include:
 \item \code{"DiseaseGenesKBplus"}: Comprehensive knowledge-based disease-gene sets.
 \item \code{"DiseaseGenesTMplus"}: Comprehensive text-mined disease-gene sets.
 \item \code{"ATC1Genes"}, \code{"ATC2Genes"}, \code{"ATC3Genes"}, \code{"ATC4Genes"}: ATC classification gene sets.
-\item \code{"GTEx"}, \code{"GTExV7"}, \code{"GTExV8"}: GTEx project eQTL sets.
+\item \code{"GTEx"}, \code{"GTExV7"}, \code{"GTExV8"}, \code{"GTExV10"}: GTEx lead variant tables.
 \item \code{"GWAScatalog"}, \code{"GWAScatalogPlus"}: GWAS catalog sets.
 \item \code{"String"}: STRING database protein interaction sets.
 \item \code{"Stitch"}: STITCH database protein-chemical interaction sets.
