@@ -108,7 +108,11 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
  if(feature=="Pathways") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"reactome2ensg.rds"))
  if(feature=="ProteinComplexes") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"string2ensg.rds"))
  if(feature=="ChemicalComplexes") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"stitch2ensg.rds"))
- if(feature=="DrugGenes") sets <- readRDS(file.path(GAlist$dirs["gsets"],"drugGenes.rds"))
+ if(feature=="DrugGenes") {
+  path <- file.path(GAlist$dirs["gsets"], "drugGenes.rds")
+  if (!file.exists(path)) path <- file.path(GAlist$dirs["gsets"], "drug2ensg.rds")
+  sets <- readRDS(path)
+ }
  if(feature=="DrugATCGenes") {
   hasATC <- !GAlist$target$ATC=="Unknown"
   sets <- split(GAlist$target$Target[hasATC],GAlist$target$Drug[hasATC])

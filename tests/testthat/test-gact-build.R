@@ -48,6 +48,8 @@ test_that("gact builds both releases with their own backbone and coordinates", {
   writeLines("R-HSA-1\tPathway", file.path(shared, "ReactomePathways.txt"))
 
   versions <- gact:::gact_versions
+  # Linked releases are registered from immutable inputs, never rebuilt.
+  versions <- versions[!vapply(versions, function(x) isTRUE(x$linked), TRUE)]
   for (version in names(versions)) {
     release <- versions[[version]]
     build <- release$build

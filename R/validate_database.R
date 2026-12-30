@@ -34,6 +34,30 @@ validateDB <- function(GAlist, checksums = FALSE) {
     add(component, "Directory is missing. Check the descriptor paths.")
     NULL
   }
+  if (!is.null(GAlist$research)) {
+    tryCatch({
+      for (panel in GAlist$packedLD)
+        stopifnot(identical(panel$stamp, .gact_matrix_stamp(panel$stamp$paths)))
+      resources <- GAlist$research$resources
+      if (length(resources$path)) {
+        stopifnot(identical(GAlist$research$inventory_stamp, .gact_matrix_stamp(resources$path)))
+        if (checksums && any(resources$algorithm == "md5")) {
+          i <- which(resources$algorithm == "md5")
+          stopifnot(all(unname(tools::md5sum(resources$path[i])) == resources$digest[i]))
+        }
+      }
+      if (length(GAlist$research$sets) && dir.exists(GAlist$dbdir)) {
+        paths <- file.path(GAlist$dirs[["gsets"]], basename(GAlist$research$sets))
+        stopifnot(identical(normalizePath(paths, mustWork = TRUE),
+                            normalizePath(GAlist$research$sets, mustWork = TRUE)))
+      }
+      hashes <- GAlist$aligned_sources
+      stopifnot(.gact_ids(names(hashes)),
+                identical(GAlist$research$stamp, .gact_matrix_stamp(names(hashes))))
+      if (checksums)
+        stopifnot(identical(unname(hashes), vapply(names(hashes), .packed_ld_hash, "", USE.NAMES = FALSE)))
+    }, error = function(e) add("sources", paste("Shared resource changed.", conditionMessage(e))))
+  }
   marker <- valid_dir("marker")
   gstat <- valid_dir("gstat")
   if (length(marker)) {

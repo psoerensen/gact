@@ -1,10 +1,17 @@
-#' Summarize GSEA and BLR results
+#' Summarize a research release or process legacy GSEA and BLR results
 #'
 #' @param GAlist A list containing directory paths and potentially other information
-#' @return None
+#' @return For a linked research release, a one-row inventory summary.
+#'   Legacy databases retain their result processing behavior.
 #' @export
 
 summaryDB <- function(GAlist = NULL) {
+ if (!is.null(GAlist$research)) {
+  x <- inventoryDB(GAlist, counts = FALSE)
+  return(data.frame(version = GAlist$version, markers = length(GAlist$rsids),
+                    studies = nrow(x$studies), columns = sum(x$studies$matrix),
+                    banks = nrow(x$banks), annotations = length(GAlist$annotations)))
+ }
  if (is.null(GAlist)) {
   stop("GAlist is required.")
  }

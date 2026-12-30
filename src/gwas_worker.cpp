@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -396,6 +397,14 @@ public:
     bool duplicate(const Lookup* hit) const {
         return hit && hit + 1 < lookup + size && hit[1].key == hit->key;
     }
+    std::pair<const Lookup*, const Lookup*> interval(int chr, int first, int last) const {
+        require(chr > 0 && chr <= 25 && first > 0 && last >= first, "Invalid closed interval");
+        auto begin = std::lower_bound(lookup, lookup + size, key(chr, first, 0, 0),
+            [](const Lookup& x, Key k) { return x.key < k; });
+        auto end = std::upper_bound(begin, lookup + size, key(chr, last, 3, 3),
+            [](Key k, const Lookup& x) { return k < x.key; });
+        return {begin, end};
+    }
     const char* id(uint32_t row) const { return pool + marker[row].id; }
 };
 
@@ -722,6 +731,63 @@ extern "C" SEXP gact_gwas_index(SEXP markers, SEXP cpra, SEXP output) {
     try { index(path(markers), path(cpra), path(output)); }
     catch (const std::exception& e) { Rf_error("%s", e.what()); }
     return R_NilValue;
+}
+
+extern "C" SEXP gact_annotation_intervals(SEXP path_, SEXP ranges, SEXP budget) {
+    if (!Rf_isMatrix(ranges) || TYPEOF(ranges) != INTSXP || Rf_ncols(ranges) != 3)
+        Rf_error("Expected chromosome, start and end");
+    const R_xlen_t n = Rf_nrows(ranges);
+    SEXP result = PROTECT(Rf_allocVector(VECSXP, n));
+    try {
+        Catalog catalog(path(path_));
+        double remaining = Rf_asReal(budget);
+        const int* p = INTEGER(ranges);
+        for (R_xlen_t i = 0; i < n; ++i) {
+            auto span = catalog.interval(p[i], p[n+i], p[2*n+i]);
+            auto count = span.second - span.first;
+            remaining -= count;
+            require(remaining >= 0, "Interval postings exceed memory_mb");
+            SEXP rows = PROTECT(Rf_allocVector(INTSXP, count));
+            for (auto x = span.first; x != span.second; ++x)
+                INTEGER(rows)[x - span.first] = x->row + 1;
+            SET_VECTOR_ELT(result, i, rows);
+            UNPROTECT(1);
+        }
+    } catch (const std::exception& e) { Rf_error("%s", e.what()); }
+    UNPROTECT(1);
+    return result;
+}
+
+// Resolve forward CPRA and return the backbone allele codes for signed inputs.
+extern "C" SEXP gact_annotation_lookup(SEXP index_path, SEXP keys, SEXP rows) {
+    if (TYPEOF(keys) != STRSXP || TYPEOF(rows) != INTSXP) Rf_error("Invalid annotation axes");
+    const bool cpra = XLENGTH(keys) > 0;
+    const auto n = cpra ? XLENGTH(keys) : XLENGTH(rows);
+    if (n > INT_MAX) Rf_error("Split the annotation into smaller batches");
+    SEXP result = PROTECT(Rf_allocMatrix(INTSXP, static_cast<int>(n), 3));
+    try {
+        Catalog catalog(path(index_path));
+        for (R_xlen_t i = 0; i < n; ++i) {
+            int row;
+            if (cpra) {
+                auto f = fields<4>(CHAR(STRING_ELT(keys, i)), '_');
+                int chr = chromosome(f[0]), pos = integer(f[1]);
+                int ea = allele(f[2]), nea = allele(f[3]);
+                require(chr > 0 && chr <= 25 && pos > 0 && ea >= 0 && nea >= 0 && ea != nea,
+                        "Invalid CPRA");
+                auto hit = catalog.orientations(key(chr, pos, ea, nea)).first;
+                require(hit && !catalog.duplicate(hit), "Unmatched or ambiguous forward CPRA");
+                row = hit->row + 1;
+            } else row = INTEGER(rows)[i];
+            require(row > 0 && static_cast<size_t>(row) <= catalog.size, "Unmatched marker");
+            auto k = catalog.marker[row - 1].key;
+            INTEGER(result)[i] = row;
+            INTEGER(result)[n + i] = 1 + ((k >> 2) & 3);
+            INTEGER(result)[2 * n + i] = 1 + (k & 3);
+        }
+    } catch (const std::exception& e) { Rf_error("%s", e.what()); }
+    UNPROTECT(1);
+    return result;
 }
 
 extern "C" SEXP gact_gwas_check_ids(SEXP index_path, SEXP ids) {

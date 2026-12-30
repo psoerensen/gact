@@ -29,6 +29,7 @@
 downloadDB <- function(GAlist = NULL, what = NULL,
                        min_combined_score = 900, min_interactions = 5,
                        archive = NULL, sha256 = NULL, ancestry = "EUR") {
+ .check_shared(GAlist)
 
  if (!is.character(what) || length(what) != 1L || is.na(what) || !nzchar(what))
   stop("Specify one resource using what, for example 'marker'.")

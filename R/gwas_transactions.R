@@ -328,6 +328,7 @@
 #' @return Updated GAlist. Use this return value for subsequent operations.
 #' @export
 removeStatDB <- function(GAlist, studyID = NULL, descriptor = NULL) {
+  .check_shared(GAlist)
   if (!is.character(studyID) || !length(studyID) || anyNA(studyID) || any(!nzchar(studyID)))
     stop("Please provide a valid studyID.")
   gstat <- normalizePath(GAlist$dirs[["gstat"]], winslash = "/", mustWork = TRUE)
@@ -505,6 +506,7 @@ updateStatDB <- function(GAlist=NULL,
                          writeStatDB=TRUE,
                          strand = c("unknown", "forward"),
                          descriptor = NULL) {
+  .check_shared(GAlist)
 
  strand <- match.arg(strand)
  attr(GAlist, "qc_metrics") <- NULL

@@ -2,7 +2,7 @@
 % Please edit documentation in R/analysis_results.R
 \name{summaryDB}
 \alias{summaryDB}
-\title{Summarize GSEA and BLR results}
+\title{Summarize a research release or process legacy GSEA and BLR results}
 \usage{
 summaryDB(GAlist = NULL)
 }
@@ -10,8 +10,9 @@ summaryDB(GAlist = NULL)
 \item{GAlist}{A list containing directory paths and potentially other information}
 }
 \value{
-None
+For a linked research release, a one-row inventory summary.
+Legacy databases retain their result processing behavior.
 }
 \description{
-Summarize GSEA and BLR results
+Summarize a research release or process legacy GSEA and BLR results
 }

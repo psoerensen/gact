@@ -60,6 +60,7 @@ ingestGWAS <- function(GAlist, selection, workers = 1L, import = TRUE,
     descriptor_stamp <- .gact_gwas_stamp(descriptor)
     GAlist <- readRDS(descriptor)
   }
+  .check_shared(GAlist)
   if (!is.list(GAlist) || length(GAlist$dirs[["gstat"]]) != 1L)
     stop("Supply a GAlist database descriptor")
   database <- dirname(normalizePath(GAlist$dirs[["gstat"]], winslash = "/", mustWork = TRUE))
@@ -774,10 +775,10 @@ runGWASManifest <- function(manifest, descriptor, data_dir = NULL, out_dir = NUL
   work
 }
 
-.gact_cached_gwas_index <- function(files, stamps, work_dir) {
+.gact_cached_gwas_index <- function(files, stamps, work_dir, shared = FALSE) {
   key <- as.character(openssl::md5(paste(c(.Platform$endian, stamps), collapse = "/")))
   target <- file.path(dirname(files[1L]), paste0("gwas-index-v1-", key))
-  if (!dir.exists(target) && file.access(dirname(target), 2L) != 0L)
+  if (!dir.exists(target) && (shared || file.access(dirname(target), 2L) != 0L))
     target <- file.path(work_dir, basename(target))
   if (!dir.exists(target)) {
     stage <- tempfile(".gwas-index-", tmpdir = dirname(target))

@@ -64,6 +64,35 @@ eur2000 <- gact::addLDRegions(GAlist, min_markers = c(EUR = 2000L))
 eur2000$ldRegions$GRCh38$EUR$original_to_merged
 ```
 
+### Linked GRCh38 research releases
+
+The local research release is opened from its parent directory. The standard
+build and study collection remain separate, immutable inputs. Use an isolated
+writable build for study imports.
+
+```r
+ga <- gact::gact(version = "hsa.grch38.0.0.1.research", dbdir = parent)
+stopifnot(gact::validateDB(ga)$ok)
+gact::summaryDB(ga)
+gact::inventoryDB(ga, counts = FALSE)$studies[, c("study_id", "column")]
+```
+
+With a TSV containing `id`, `feature` and `value`, ingest scores once and
+read selected one-based positions. Use the exact forward effect/other
+allele order for CPRA. The source assembly must match the database.
+
+```r
+ga <- gact::ingestAnnotation(ga, "scores.tsv", "Scores", "variant", "cpra",
+                             "quantitative", assembly = "GRCh38")
+bank <- ga$memberships$Scores
+rows <- head(gact::membershipInfo(bank)$covered)
+gact::readMembershipDB(bank, rows, 1)
+```
+
+See the [administration guide](inst/examples/research.md) and
+[executable annotation example](inst/examples/annotation.R) for supported
+schemas, molecular states, positional mapping and recovery.
+
 ### Experimental biological ranking
 
 With standalone gbayes built against the matching profile-training SDK,

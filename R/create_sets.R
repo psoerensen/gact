@@ -29,6 +29,7 @@ createSetsDB <- function(GAlist,
                          upstream = 35, downstream = 10,
                          min_combined_score = 900, min_interactions = 5,
                          overwrite = FALSE) {
+ .check_shared(GAlist)
 
  message("\U0001f9f1 Building GACT sets for: ", paste(what, collapse = ", "))
 
@@ -266,6 +267,7 @@ createEnsemblMaps <- function(GAlist, overwrite = FALSE) {
 }
 
 createGeneMarkerSets <- function(GAlist, upstream = 35, downstream = 10, overwrite = FALSE) {
+  .check_shared(GAlist)
 
  outpath <- file.path(GAlist$dirs["gsets"], "ensg2rsids.rds")
  if (!overwrite && file.exists(outpath)) {
@@ -324,6 +326,7 @@ createFunctionalSets <- function(GAlist,
                                  min_combined_score = 900,
                                  min_interactions = 5,
                                  overwrite = FALSE) {
+  .check_shared(GAlist)
 
  dirs <- GAlist$dirs
  map <- GAlist$map
@@ -439,6 +442,7 @@ createFunctionalSets <- function(GAlist,
 #' @return Updated GAlist with drug-related mapping objects added and saved in gsets/
 #' @export
 createDrugSets <- function(GAlist, overwrite = FALSE) {
+  .check_shared(GAlist)
 
  dirs <- GAlist$dirs
  dirs <- lapply(dirs, normalizePath, winslash = "/", mustWork = FALSE)
@@ -569,6 +573,7 @@ createDrugSets <- function(GAlist, overwrite = FALSE) {
 #' @return Updated GAlist with disease mappings added to gsets/
 #' @export
 createDiseaseSets <- function(GAlist, overwrite = FALSE, min_score = NULL) {
+  .check_shared(GAlist)
 
  dirs <- GAlist$dirs
  dirs <- lapply(dirs, normalizePath, winslash = "/", mustWork = FALSE)
@@ -670,6 +675,7 @@ createDiseaseSets <- function(GAlist, overwrite = FALSE, min_score = NULL) {
 }
 
 createOMIMSets <- function(GAlist, overwrite = FALSE) {
+  .check_shared(GAlist)
  file <- file.path(GAlist$dirs["omim"], "mim2gene.txt.gz")
  if (!file.exists(file)) return(GAlist)
  dt <- data.table::fread(file, data.table = FALSE)
@@ -690,6 +696,7 @@ createOMIMSets <- function(GAlist, overwrite = FALSE) {
 #' @return Updated GAlist with GWAS trait-level marker sets
 #' @export
 createGWASSets <- function(GAlist, overwrite = FALSE) {
+  .check_shared(GAlist)
 
  gwas_dir <- normalizePath(GAlist$dirs[["gwascatalog"]], winslash = "/", mustWork = FALSE)
  gsets_dir <- normalizePath(GAlist$dirs[["gsets"]], winslash = "/", mustWork = FALSE)
@@ -736,6 +743,7 @@ createGWASSets <- function(GAlist, overwrite = FALSE) {
 #' @return Updated GAlist with PubMed–gene association sets
 #' @export
 createPubMedSets <- function(GAlist, overwrite = FALSE) {
+  .check_shared(GAlist)
 
  gsets_dir <- normalizePath(GAlist$dirs[["gsets"]], winslash = "/", mustWork = FALSE)
  pubmed_file <- file.path(gsets_dir, "gene2pubmed.gz")
@@ -788,6 +796,7 @@ createPubMedSets <- function(GAlist, overwrite = FALSE) {
 #' @return Updated GAlist with coordinate summary annotation
 #' @export
 createGeneAnnotationSets <- function(GAlist, overwrite = FALSE) {
+  .check_shared(GAlist)
 
  gsets_dir <- normalizePath(GAlist$dirs[["gsets"]], winslash = "/", mustWork = FALSE)
  marker_file <- file.path(GAlist$dirs[["marker"]], "markers.txt.gz")
@@ -842,6 +851,7 @@ createStringSets <- function(GAlist,
                              min_combined_score = 900,
                              min_interactions = 5,
                              overwrite = FALSE) {
+  .check_shared(GAlist)
 
  dirs <- lapply(GAlist$dirs, normalizePath, winslash = "/", mustWork = FALSE)
  map  <- GAlist$map
@@ -895,6 +905,7 @@ createStitchSets <- function(GAlist,
                              min_combined_score = 900,
                              min_interactions = 5,
                              overwrite = FALSE) {
+  .check_shared(GAlist)
 
  dirs <- lapply(GAlist$dirs, normalizePath, winslash = "/", mustWork = FALSE)
  map  <- GAlist$map
@@ -947,6 +958,7 @@ createStitchSets <- function(GAlist,
 createMarkerSetsDB <- function(GAlist,
                                what = NULL,
                                overwrite = FALSE) {
+ .check_shared(GAlist)
 
  dirs <- GAlist$dirs
  dirs <- lapply(dirs, normalizePath, winslash = "/", mustWork = FALSE)
@@ -1098,6 +1110,7 @@ createMarkerSetsDB <- function(GAlist,
 createRegulatorySets <- function(GAlist,
                                  build = NULL,
                                  overwrite = FALSE) {
+  .check_shared(GAlist)
 
   dirs <- GAlist$dirs
   dirs <- lapply(dirs, normalizePath, winslash = "/", mustWork = FALSE)
@@ -1197,6 +1210,7 @@ createRegulatorySets <- function(GAlist,
 #' @return Updated GAlist with marker-level regulatory sets
 #' @export
 createRegulatoryMarkerSets <- function(GAlist, overwrite = FALSE) {
+  .check_shared(GAlist)
 
  gsets_dir <- normalizePath(GAlist$dirs["gsets"], winslash = "/", mustWork = FALSE)
  message("\U0001f9e9 Creating SNP-level marker sets for regulatory elements")

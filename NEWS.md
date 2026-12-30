@@ -1,5 +1,12 @@
 # Development version
 
+* Version 0.0.0.6 adds linked local GRCh38 registration, validation, inventory
+  and selective access. Shared release inputs are protected by the principal
+  database write interfaces.
+* `ingestAnnotation()` stages versioned sparse annotations and signed summaries.
+  `annotationLinks()` exposes reusable biological relationships and
+  `registerAnnotationDB()` reopens a selected version.
+
 * `validateDB()` checks the stored genome build, marker backbone, GWAS inventory
   and default Z matrix. Verify recorded study checksums with `checksums = TRUE`.
 * `inventoryDB()` reports installed studies and reference data, verified recipes

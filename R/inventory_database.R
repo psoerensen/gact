@@ -10,7 +10,9 @@
 #'   objects to count features and memberships. Set FALSE for a file inventory.
 #' @return Named data frames `studies`, `recipes`, `references`,
 #'   `annotations` and `sources`. Missing counts are NA. Study sample sizes
-#'   are the numbers recorded in the source metadata. Membership counts
+#'   are the numbers recorded in the source metadata. Linked releases also
+#'   report physical columns, missing counts, banks and resource paths.
+#'   Registered annotations appear under registered. Membership counts
 #'   count distinct IDs per set, or rows for stored association tables.
 #' @seealso [validateDB()], [scanGWAS()], [getFeatureSets()]
 #' @export
@@ -31,13 +33,24 @@ inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
     status = rep("available", length(release_sources))
   )
 
-  list(
+  out <- list(
     studies = .gact_inventory_studies(GAlist, build, release),
     recipes = .gact_inventory_recipes(GAlist, recipe_dir),
     references = .gact_inventory_references(GAlist, build, release, counts),
     annotations = .gact_inventory_annotations(GAlist, build, release, counts),
     sources = sources
   )
+  if (!is.null(GAlist$research)) {
+    out$studies$column <- match(out$studies$study_id, GAlist$research$studies$study_id)
+    out$banks <- data.frame(name = names(GAlist$research$banks), path = unname(GAlist$research$banks))
+    out$resources <- GAlist$research$resources
+    out$studies$observed <- GAlist$research$studies$observed[out$studies$column]
+    out$studies$missing <- GAlist$research$studies$missing[out$studies$column]
+  }
+  if (length(GAlist$annotations))
+    out$registered <- do.call(rbind, lapply(GAlist$annotations, as.data.frame))
+  out$annotation_versions <- .annotation_versions(GAlist)
+  out
 }
 
 .gact_inventory_file <- function(path) {
@@ -184,6 +197,11 @@ inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
     if (length(path) != 1L) next
     rows[[length(rows) + 1L]] <- row(kind, ancestry,
       if (.gact_inventory_file(path)) "prepared" else "missing", file = path)
+  }
+  for (x in GAlist$packedLD) {
+    rows[[length(rows) + 1L]] <- row(paste("Packed LD chr", x$meta$chromosome),
+      x$meta$panel, if (all(file.exists(x$stamp$paths))) "registered" else "missing",
+      x$meta$retained, file = x$directory)
   }
   do.call(rbind, rows)
 }

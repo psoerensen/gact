@@ -12,7 +12,9 @@ to count features and memberships. Set FALSE for a file inventory.}
 \value{
 Named data frames \code{studies}, \code{recipes}, \code{references},
 \code{annotations} and \code{sources}. Missing counts are NA. Study sample
-sizes are the numbers recorded in the source metadata. Membership counts
+sizes are the numbers recorded in the source metadata. Linked releases also
+report physical columns, missing counts, banks and resource paths.
+Registered annotations appear under registered. Membership counts
 count distinct IDs per set, or rows for stored association tables.
 }
 \description{

@@ -94,6 +94,7 @@
 #' @return Invisibly, the map directory. Pass it to [liftGWASStats()].
 #' @export
 buildLiftoverMap <- function(GAlist, variant_manifest = NULL, chain = NULL, out_dir = NULL) {
+  .check_shared(GAlist)
   if (!identical(.gact_catalog_build(GAlist), "GRCh38"))
     stop("A GRCh38 marker backbone is required.")
   if (is.null(out_dir)) out_dir <- .gact_liftover_dir(GAlist)

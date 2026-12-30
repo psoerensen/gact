@@ -162,8 +162,9 @@ test_that("database setup lists and accepts only build-specific release names", 
   dir.create(root)
   on.exit(unlink(root, recursive = TRUE))
   invisible(capture.output(versions <- list_gact_versions()))
-  expect_identical(versions$version, c("hsa.GRCh37.0.0.1", "hsa.GRCh38.0.0.1"))
-  expect_identical(versions$build, c("GRCh37", "GRCh38"))
+  expect_identical(versions$version, c("hsa.GRCh37.0.0.1", "hsa.GRCh38.0.0.1",
+                                      "hsa.grch38.0.0.1.research"))
+  expect_identical(versions$build, c("GRCh37", "GRCh38", "GRCh38"))
   for (version in c("hsa.0.0.1", "hsa.0.0.2")) {
     expect_error(gact(version = version, dbdir = root), "not defined")
   }

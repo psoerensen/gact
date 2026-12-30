@@ -17,6 +17,7 @@
 #'
 #' @param GAlist A list object providing information and infrastructure of the gact database.
 #' @param version Database release, `"hsa.GRCh37.0.0.1"` or `"hsa.GRCh38.0.0.1"`.
+#'   The default task opens an installed `"hsa.grch38.0.0.1.research"` in dbdir.
 #'   Omit for `task = "createSets"` with an existing descriptor.
 #' @param task `"download"` installs a published release. `"build"` creates a
 #'   new release with marker and annotation sets. `"createSets"` builds sets
@@ -90,6 +91,10 @@ gact <- function(GAlist=NULL, version=NULL, task="download",
   )
  }
 
+ if (isTRUE(version_metadata$linked)) {
+  if (task == "build") stop("Use registerResearchDB() with existing aligned resources.")
+  return(openResearchDB(file.path(dbdir, version)))
+ }
  if (identical(task, "build")) return(.gact_build_release(version, dbdir, workers))
 
  if(task=="download") {
@@ -204,6 +209,8 @@ gact <- function(GAlist=NULL, version=NULL, task="download",
 #'         and feature names. LD/eigen references remain under marker.
 #' @export
 createDB <- function(version = NULL, dbdir = NULL) {
+ if (identical(version, "hsa.grch38.0.0.1.research"))
+  stop("Use registerResearchDB() with existing aligned resources.")
  if (!is.character(version) || length(version) != 1L || is.na(version) ||
      !nzchar(version) || version %in% c(".", "..") || grepl("[/\\\\:]", version))
   stop("Supply a single directory name using the version argument.")
@@ -367,6 +374,9 @@ shared_resources <- c("reactome", "string", "stitch")
 gact_versions[["hsa.GRCh38.0.0.1"]]$sources[shared_resources] <-
  gact_versions[["hsa.GRCh37.0.0.1"]]$sources[shared_resources]
 rm(shared_resources)
+gact_versions[["hsa.grch38.0.0.1.research"]] <- utils::modifyList(
+ gact_versions[["hsa.GRCh38.0.0.1"]],
+ list(created = "2026-12-30", linked = TRUE, description = "Local shared GRCh38 research collection"))
 
 .gact_version_metadata <- function(version) {
  if (!is.character(version) || length(version) != 1L || is.na(version)) return(NULL)

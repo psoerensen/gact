@@ -11,6 +11,7 @@
 #' @return The updated descriptor with reference paths in GAlist$ldPanels.
 #' @export
 addLDPanels <- function(GAlist, Glist) {
+ .check_shared(GAlist)
   if (!length(Glist)) {
     GAlist$ldPanels <- list()
     return(GAlist)
@@ -69,6 +70,7 @@ addLDPanels <- function(GAlist, Glist) {
 #'   GAlist$ldRegions.
 #' @export
 addLDRegions <- function(GAlist, assembly = NULL, min_markers = NULL) {
+ .check_shared(GAlist)
   if (!is.null(min_markers) &&
       (!is.numeric(min_markers) || !length(min_markers) || !is.null(dim(min_markers)) ||
        is.null(names(min_markers)) || anyDuplicated(names(min_markers)) ||
@@ -223,6 +225,7 @@ addLDRegions <- function(GAlist, assembly = NULL, min_markers = NULL) {
 prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
                       r2 = 0, rsids = NULL, overwrite = FALSE,
                       progress = TRUE, verify = FALSE, storage = c("float32", "int16_bitmap")) {
+  .check_shared(GAlist)
   storage <- match.arg(storage)
   gprep_options <- names(formals(gbase::gprep))
   if (!"window_cm" %in% gprep_options)
@@ -426,6 +429,7 @@ prepareLD <- function(GAlist, ancestry = "EUR", nthreads = 1L, window_cm = 1,
 #' @export
 prepareLDSC <- function(GAlist, ancestry = "EUR", nthreads = 1L, hm3_rsids = NULL,
                         overwrite = FALSE) {
+  .check_shared(GAlist)
   gprep_options <- names(formals(gbase::gprep))
   if (!all(c("window_cm", "annotation", "powers", "corrected") %in% gprep_options))
     stop("prepareLDSC() requires a gbase release with genetic-distance annotation LD scores.")
@@ -797,6 +801,7 @@ getLDscores <- function(GAlist=NULL, chr=NULL, ancestry="EUR", version="1000G", 
 #'   any LD row map paths and the LD region catalog path when present.
 #' @export
 writeMarkerStat <- function(GAlist, out_dir = NULL, stat = "z", progress = TRUE) {
+ .check_shared(GAlist)
   if (!identical(stat, "z"))
     stop("stat must be \"z\".", call. = FALSE)
   if (!identical(progress, TRUE) && !identical(progress, FALSE))
