@@ -15,7 +15,7 @@ ingestAnnotation(
   type,
   assembly = GAlist$assembly,
   version = "1",
-  directory = file.path(GAlist$dbdir, "annotations"),
+  directory = .annotation_root(GAlist),
   axis = NULL,
   entities = NULL,
   coverage = c("complete", "zero"),

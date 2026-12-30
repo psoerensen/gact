@@ -41,7 +41,7 @@ openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024,field="z")
     paths[1:2] <- file.path(root,c(paste0(field,".f64.bin"),"fields.tsv"))
     .study_check(root,basename(paths[1:2]))
     .study_check(root,"axis.tsv")
-    axis <- utils::read.delim(file.path(root,"axis.tsv"))
+    axis <- .installed_axis(GAlist,utils::read.delim(file.path(root,"axis.tsv")))
     stopifnot(identical(axis$z_sha256,unname(GAlist$aligned_sources[file.path(directory,"z.f64.bin")])),
               identical(axis$markers_sha256,.packed_ld_hash(paths[3])),
               identical(axis$studies_sha256,.packed_ld_hash(file.path(directory,"studies.tsv"))))

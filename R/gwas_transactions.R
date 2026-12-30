@@ -301,11 +301,12 @@
          matrix_bytes = bytes, destinations = destination, temp_descriptor = temp_rds))
   suspendInterrupts({
     if (!is.null(matrix)) current$z_matrix_backbone <- .gact_append_z(current, staged, new_ids, stage)
-    saveRDS(current, temp_rds, compress = FALSE)
     for (i in seq_along(source)) {
       .publish_gwas_import_file(source[i], destination[i])
     }
     .publish_gwas_import_file(temp_csv, inventory, replace = TRUE)
+    current <- .installed_append(current, !is.null(matrix))
+    saveRDS(current, temp_rds, compress = FALSE)
     .publish_gwas_import_file(temp_rds, descriptor, replace = TRUE)
     .gact_commit_gwas_transaction(stage, c(destination, inventory, descriptor,
       if (!is.null(matrix)) if (is.na(bytes)) list.files(matrix, full.names = TRUE) else
@@ -506,7 +507,9 @@ updateStatDB <- function(GAlist=NULL,
                          writeStatDB=TRUE,
                          strand = c("unknown", "forward"),
                          descriptor = NULL) {
-  .check_shared(GAlist)
+  .check_shared(GAlist, append=TRUE)
+  if (isTRUE(GAlist$research$local) && is.null(descriptor))
+    descriptor <- file.path(GAlist$dbdir, paste0("GAlist_", GAlist$version, ".rds"))
 
  strand <- match.arg(strand)
  attr(GAlist, "qc_metrics") <- NULL
@@ -666,8 +669,12 @@ updateStatDB <- function(GAlist=NULL,
   for (i in seq_along(staged))
    .publish_gwas_import_file(staged[i], destinations[i])
   .publish_gwas_import_file(staged_inventory, file_stat_information, replace = TRUE)
+  GAlist <- .installed_append(GAlist, FALSE)
   if (length(descriptor)) {
-   saveRDS(GAlist, staged_descriptor, compress = FALSE)
+   saved <- GAlist
+   if (isTRUE(saved$research$local))
+     saved[c("memberships","annotations","molecular","gtex")] <- NULL
+   saveRDS(saved, staged_descriptor, compress = FALSE)
    .publish_gwas_import_file(staged_descriptor, descriptor, replace = TRUE)
   }
   .gact_commit_gwas_transaction(stage, c(destinations, file_stat_information, descriptor))

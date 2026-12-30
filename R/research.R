@@ -125,7 +125,13 @@ registerResearchDB <- function(reference, collection, directory, panels, banks,
 #' @export
 openResearchDB <- function(directory, checksums = FALSE) {
   ga <- readRDS(file.path(directory, paste0("GAlist_", basename(directory), ".rds")))
-  stopifnot(!is.null(ga$research), validateDB(ga, checksums)$ok)
+  stopifnot(!is.null(ga$research))
+  .open_gact_resources(ga, checksums)
+}
+
+.open_gact_resources <- function(ga, checksums) {
+  check <- validateDB(ga, checksums)
+  if (!check$ok) stop(paste(check$issues$message, collapse = "\n"))
   ga <- .research_banks(ga)
   versions <- .annotation_versions(ga)
   if (!is.null(versions)) {
@@ -137,7 +143,11 @@ openResearchDB <- function(directory, checksums = FALSE) {
   .gtex_register(ga, checksums)
 }
 
-.check_shared <- function(GAlist) {
+.check_shared <- function(GAlist, append = FALSE) {
+  if (append && isTRUE(GAlist$research$local)) {
+    if (!validateDB(GAlist)$ok) stop("Check installed resources before appending studies.")
+    return(invisible(NULL))
+  }
   if (is.list(GAlist) && !is.null(GAlist[["research"]]))
     stop("Shared research inputs are read-only. Use an independent writable release.")
 }

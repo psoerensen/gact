@@ -53,14 +53,17 @@ Check `GAlist$ingest_report` for the status and quality-control counts.
 [Installation and recipe
 routes](https://psoerensen.github.io/gact/guide/getting-started.html)
 
-### Linked GRCh38 research releases
+### Install and open GRCh38
 
-The local research release is opened from its parent directory. The standard
-build and study collection remain separate, immutable inputs. Use an isolated
-writable build for study imports.
+Use gact 0.0.0.9 and a trusted, complete prepared release. Set `parent`
+to a writable parent with no existing version directory. Use
+`task = "build"` instead for a new marker and annotation build from
+source. Study and LD preparation are separate steps on that route.
 
 ``` r
-ga <- gact::gact(version = "hsa.grch38.0.0.1.research", dbdir = parent)
+v <- "hsa.GRCh38.0.0.1"
+ga <- gact::gact(GAlist = prepared, version = v, dbdir = parent, task = "install")
+ga <- gact::gact(version = v, dbdir = parent, task = "open")
 stopifnot(gact::validateDB(ga)$ok)
 gact::summaryDB(ga)
 gact::inventoryDB(ga, counts = FALSE)$studies[, c("study_id", "column")]
@@ -84,12 +87,14 @@ rows <- head(gact::membershipInfo(bank)$covered)
 gact::readMembershipDB(bank, rows, 1)
 ```
 
-See the [administration guide](inst/examples/research.md) and
+See the [directory and recovery guide](inst/examples/installation.md),
+[installation example](inst/examples/installation.R),
+[linked development guide](inst/examples/research.md) and
 [executable annotation example](inst/examples/annotation.R) for supported
 schemas, molecular states, positional mapping and recovery.
 
-For GTEx v10, use `downloadDB(ga, "gtex", release = "v10")` and
-`prepareGTEx()` once. Reopen with `openResearchDB()` and select a tissue
+On a source build without GTEx v10, use `downloadDB(ga, "gtex", release = "v10")` and
+`prepareGTEx()` once. Reopen with `gact(task = "open", version = v, dbdir = parent)` and select a tissue
 with `getGTX(ga, "V10", tissue = "Liver", resource = "expression")`.
 See the [installation and access checks](inst/examples/gtex.R).
 

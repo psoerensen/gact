@@ -135,7 +135,7 @@
 #' @export
 prepareGTEx <- function(GAlist, tissues = NULL) {
   ga <- GAlist
-  stopifnot(identical(.gact_catalog_build(ga),"GRCh38"), !is.null(ga$research),
+  stopifnot(identical(.gact_catalog_build(ga),"GRCh38"), length(ga$rsids)>0,
             requireNamespace("nanoparquet", quietly = TRUE), requireNamespace("Matrix", quietly = TRUE))
   root <- file.path(ga$dbdir,"gtex","v10")
   dest <- file.path(root,"prepared")

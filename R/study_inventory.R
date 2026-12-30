@@ -2,7 +2,7 @@
 # and the physical Z matrix remain authoritative for identities and columns.
 .study_root <- function(ga) {
   if (is.null(ga$research) || is.null(ga$dbdir)) return(NULL)
-  d <- file.path(ga$dbdir,"science","v1")
+  d <- file.path(if (isTRUE(ga$research$local)) ga$dirs[["gstat"]] else ga$dbdir,"science","v1")
   if (dir.exists(d)) d
 }
 
@@ -27,11 +27,14 @@
     data.table=FALSE,na.strings="NA",integer64="double",showProgress=FALSE)
   extra <- read("metadata")
   ids <- out$studies$study_id
-  stopifnot(.gact_ids(extra$study_id),setequal(ids,extra$study_id))
-  extra <- extra[match(ids,extra$study_id),,drop=FALSE]
-  stopifnot(identical(extra$accession,out$studies$accession),
-            all(extra$column == out$studies$column))
-  axis <- read("axis")
+  original <- extra$study_id
+  stopifnot(.gact_ids(original),all(original %in% ids),
+            length(original)==length(ids) || isTRUE(ga$research$local))
+  m <- match(original,ids)
+  stopifnot(identical(extra$accession,out$studies$accession[m]),
+            all(extra$column == out$studies$column[m]))
+  extra <- extra[match(ids,original),,drop=FALSE]
+  axis <- .installed_axis(ga, read("axis"))
   matrix <- .gact_matrix_directory(ga,NULL)
   stopifnot(identical(axis$z_sha256,unname(ga$aligned_sources[file.path(matrix,"z.f64.bin")])),
     identical(axis$studies_sha256,.packed_ld_hash(file.path(matrix,"studies.tsv"))),
@@ -44,7 +47,7 @@
   out$group_coverage <- read("coverage")
   out$region_coverage <- read("regions")
   out$fields <- read("fields")
-  stopifnot(identical(ids,out$availability$study_id),all(out$fields$study_id %in% ids),
+  stopifnot(identical(original,out$availability$study_id),all(out$fields$study_id %in% ids),
             all(out$groups$study_id %in% ids),all(out$relationships$study_id %in% ids),
             all(out$relationships$related_id %in% ids))
   out

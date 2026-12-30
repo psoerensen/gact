@@ -33,12 +33,12 @@
 <main id="content" class="shell guide"><article>
 <h1>Database</h1>
 <p>A gact database brings study summaries, markers and annotations together under a versioned assembly. Its <code>GAlist</code> descriptor records the resource paths.</p>
-<h2 id="open-a-linked-research-release">Open a linked research release</h2>
-<p>For an existing linked release, supply the parent and the exact directory name. In an activated research shell the path comes from <code>RESEARCH_DB</code>.</p>
+<h2 id="open-a-database">Open a database</h2>
+<p>Supply the parent and exact version directory name. Set <code>RESEARCH_DB</code> to the full path of the installed version before starting R.</p>
 <pre class="r"><code>library(gact)
 db &lt;- Sys.getenv(&quot;RESEARCH_DB&quot;)
 stopifnot(dir.exists(db))
-ga &lt;- gact(version = basename(db), dbdir = dirname(db))
+ga &lt;- gact(task = &quot;open&quot;, version = basename(db), dbdir = dirname(db))
 stopifnot(validateDB(ga)$ok)
 ga$dirs[c(&quot;marker&quot;, &quot;matrix&quot;, &quot;gsets&quot;)]
 inv &lt;- inventoryDB(ga, counts = FALSE)
@@ -58,7 +58,11 @@ inv$gtex$summary</code></pre>
 <h3 id="use-the-existing-genomedk-database">Use the existing GenomeDK database</h3>
 <p>Use an authorized GenomeDK account. Open the saved GRCh38 descriptor from the shared project in a GenomeDK R session. Confirm the location and access permissions with the project maintainer. Import into a database where you have write access. The prepared <code>recipes/recipes.tsv</code> lists individual recipe files by accession and ancestry. <a href="https://genome.au.dk/docs/getting-started/">GenomeDK connection guide</a></p>
 <h3 id="install-prepared-resources-locally">Install prepared resources locally</h3>
-<p>For GRCh38, obtain an approved copy of the marker database and verified recipes from the project maintainer, or assemble the database from the documented prepared inputs. Keep each recipe JSON with its <code>recipes.tsv</code>. An index by itself lists recipes and provides the metadata needed to select them. The importer also reads the selected JSON and verifies the GWAS input checksum. <a href="reference-data.html">GRCh38 reference resources</a></p>
+<p>With gact 0.0.0.9 and compatible gbase mapped LD readers, install a complete trusted linked GRCh38 release into a new version directory. Check available space for the full input first.</p>
+<pre class="r"><code>ga &lt;- gact::gact(task = &quot;install&quot;, version = &quot;hsa.GRCh38.0.0.1&quot;,
+                 GAlist = Sys.getenv(&quot;PREPARED_DB&quot;), dbdir = path.expand(&quot;~/gact-data&quot;))</code></pre>
+<p>The standard GAlist records local resources. Marker and LD files live in <code>marker</code>, study matrices and evidence in <code>gstat</code>, memberships in <code>gsets</code>, GTEx in <code>gtex</code> and latent inputs in <code>reference</code>. The optional <code>hardlink = TRUE</code> shares immutable files on one filesystem. Keep an independent backup and restore at the same absolute path. <a href="https://github.com/psoerensen/gact/blob/main/inst/examples/installation.md">Directory guide</a></p>
+<p>For a partial GRCh38 setup, obtain an approved copy of the marker database and verified recipes from the project maintainer, or assemble the database from the documented prepared inputs. Keep each recipe JSON with its <code>recipes.tsv</code>. An index by itself lists recipes and provides the metadata needed to select them. The importer also reads the selected JSON and verifies the GWAS input checksum. <a href="reference-data.html">GRCh38 reference resources</a></p>
 <p>For GRCh37, the published gact snapshot includes the marker catalog, study summaries and annotations. The recorded setup transferred 2.57 GiB, retained 3.04 GiB, and took 544.20 seconds on the recorded Windows system. Allow additional storage for genotype panels, LD and outputs. <a href="../Document/Download_and_install_gact_database.html">Install the published GRCh37 database</a> · <a href="validation.html#recorded-workloads">Recorded setup workload</a></p>
 <h2 id="build-a-database-from-source-annotations">Build a database from source annotations</h2>
 <p>Build a new GRCh38 marker and annotation database under <code>~/gact-data</code>.</p>

@@ -15,13 +15,17 @@
 #' biological pathways. This integration aims to provide a holistic view of genomic
 #' associations and their multifaceted relationships in the context of complex traits.
 #'
-#' @param GAlist A list object providing information and infrastructure of the gact database.
+#' @param GAlist An existing database list for createSets, or the directory
+#'   of a complete trusted linked GRCh38 release for install.
 #' @param version Database release, `"hsa.GRCh37.0.0.1"` or `"hsa.GRCh38.0.0.1"`.
 #'   The default task opens an installed `"hsa.grch38.0.0.1.research"` in dbdir.
 #'   Omit for `task = "createSets"` with an existing descriptor.
 #' @param task `"download"` installs a published release. `"build"` creates a
 #'   new release with marker and annotation sets. `"createSets"` builds sets
-#'   in an existing GAlist.
+#'   in an existing GAlist. Use "install" with GAlist set to a trusted
+#'   prepared GRCh38 linked release directory, or "open" to reopen.
+#' @param hardlink Use same-filesystem links for immutable numerical payloads
+#'   during installation. Keep both copies immutable. Defaults to FALSE.
 #' @param dbdir The directory where the database should be stored, by default the current working directory.
 #' @param timeout Download timeout in seconds for the published release.
 #' @param workers Number of chromosomes to process concurrently for gnomAD
@@ -56,10 +60,10 @@
 #' @export
 #'
 gact <- function(GAlist=NULL, version=NULL, task="download",
-                 dbdir=NULL, timeout=3000, workers=1L) {
+                 dbdir=NULL, timeout=3000, workers=1L, hardlink=FALSE) {
 
  if (is.null(dbdir)) dbdir <- getwd()
- task <- match.arg(task, c("download", "build", "createSets"))
+ task <- match.arg(task, c("download", "build", "createSets", "install", "open"))
  if (task == "createSets") {
   if (!is.list(GAlist) || is.null(GAlist$dirs))
    stop("Supply an existing GAlist for task = 'createSets'.")
@@ -91,6 +95,19 @@ gact <- function(GAlist=NULL, version=NULL, task="download",
   )
  }
 
+ if (task == "install") {
+  if (!identical(version, "hsa.GRCh38.0.0.1"))
+   stop("Prepared installation requires hsa.GRCh38.0.0.1.")
+  return(.install_prepared(GAlist, dbdir, version, hardlink))
+ }
+ if (task == "open" && !isTRUE(version_metadata$linked)) {
+  root <- normalizePath(file.path(dbdir, version), winslash="/", mustWork=TRUE)
+  ga <- readRDS(file.path(root, paste0("GAlist_", version, ".rds")))
+  if (!identical(ga$version, version) ||
+      !identical(normalizePath(ga$dbdir, winslash="/", mustWork=TRUE), root))
+   stop("Descriptor does not belong to this database.")
+  return(.open_gact_resources(ga, FALSE))
+ }
  if (isTRUE(version_metadata$linked)) {
   if (task == "build") stop("Use registerResearchDB() with existing aligned resources.")
   return(openResearchDB(file.path(dbdir, version)))

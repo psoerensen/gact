@@ -1439,7 +1439,7 @@ ingestStatDB <- function(GAlist,
                          ...,
                          effect_scale = c("auto", "beta", "or"),
                          p_scale = c("auto", "p", "neglog10p")) {
-  .check_shared(GAlist)
+  .check_shared(GAlist, append=TRUE)
   effect_scale <- match.arg(effect_scale)
   p_scale <- match.arg(p_scale)
   if (is.null(schema)) schema <- detectStatSchema(stat)

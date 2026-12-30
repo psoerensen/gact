@@ -41,6 +41,49 @@ ingest_recipe_fixture <- function() {
   list(root = root, ga = ga, descriptor = descriptor, ids = ids, paths = paths, files = files, tsv = tsv)
 }
 
+test_that("a local prepared release can append a verified study and reopen", {
+  x <- ingest_recipe_fixture()
+  on.exit(unlink(x$root, recursive = TRUE))
+  ingestGWAS(x$ga, x$ids[1L], storage = "z")
+  ga <- readRDS(x$descriptor)
+  ga$dbdir <- x$root
+  ga$dirs["matrix"] <- file.path(ga$dirs[["gstat"]], "matrix")
+  files <- file.path(ga$dirs[["gstat"]], c("GWAS_information.csv",
+    "matrix/studies.tsv", "matrix/z.f64.bin"))
+  r <- data.frame(path = files, algorithm = "sha256", bytes = file.size(files),
+                  digest = vapply(files, gact:::.packed_ld_hash, "", USE.NAMES = FALSE))
+  ga$research <- list(local = TRUE, resources = r, studies = read.delim(files[2]),
+                      banks = setNames(character(), character()))
+  ga <- gact:::.install_stamps(ga)
+  axis_dir <- file.path(ga$dirs[["gstat"]], "science", "v1")
+  dir.create(axis_dir, recursive = TRUE)
+  axis <- data.frame(information_sha256 = r$digest[1], studies_sha256 = r$digest[2],
+                     z_sha256 = r$digest[3])
+  data.table::fwrite(axis, file.path(axis_dir, "axis.tsv"), sep = "\t")
+  original <- data.frame(study_id = "GWAS1", accession = x$ids[1L], column = 1L,
+                         evidence = "fixture")
+  for (k in c("metadata","availability","fields","relationships","groups","coverage","regions"))
+    data.table::fwrite(original, file.path(axis_dir, paste0(k, ".tsv")), sep = "\t")
+  paths <- list.files(axis_dir, full.names = TRUE)
+  data.table::fwrite(data.frame(file = basename(paths), sha256 = vapply(paths,
+    gact:::.packed_ld_hash, "")), file.path(axis_dir, "checksums.tsv"), sep = "\t")
+  writeLines(gact:::.packed_ld_hash(file.path(axis_dir, "checksums.tsv")), file.path(axis_dir, "seal"))
+  saveRDS(ga, x$descriptor)
+  before <- readBin(files[3], "raw", n = 24)
+  expect_error(gact:::.check_shared(ga), "read-only")
+  second <- ingestGWAS(ga, x$ids[2L], storage = "z")
+  expect_identical(second$ingest_report$status, "imported", info = second$ingest_report$issues)
+  saved <- readRDS(x$descriptor)
+  expect_identical(saved$research$studies$study_id, c("GWAS1", "GWAS2"))
+  expect_identical(readBin(files[3], "raw", n = 24), before)
+  expect_true(validateDB(saved, checksums = TRUE)$ok)
+  expect_identical(inventoryDB(saved, counts = FALSE)$studies$evidence, c("fixture", NA_character_))
+  expect_identical(gact:::.installed_axis(saved, axis)$z_sha256, gact:::.packed_ld_hash(files[3]))
+  expect_error(gact:::.installed_axis(saved, transform(axis, z_sha256 = "stale")))
+  expect_identical(unname(saved$aligned_sources), vapply(files, gact:::.packed_ld_hash,
+                                                         "", USE.NAMES = FALSE))
+})
+
 test_that("ingestGWAS requires explicit selection and uses JSON metadata", {
   x <- ingest_recipe_fixture()
   on.exit(unlink(x$root, recursive = TRUE))

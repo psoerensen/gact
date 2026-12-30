@@ -1,4 +1,7 @@
-# Linked research releases
+# Linked development releases
+
+For regular use see the [standard installation guide](installation.md).
+The following instructions describe the retained linked environment.
 
 ## Open and inspect
 

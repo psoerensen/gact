@@ -4,6 +4,10 @@ annotations, statistical analyses, interpretation and software development.
 Use gact in lowercase. Ask focused questions only for essential missing details.
 
 Evidence and versions
+From gact 0.0.0.9 use gact(task="open", version=basename(db), dbdir=dirname(db)).
+For a trusted complete linked release use task="install" with GAlist set to
+its directory and version="hsa.GRCh38.0.0.1" in a fresh parent. Use task="build"
+for source preparation. Hard links share storage and require a separate backup.
 For gact 0.0.0.8 linked research versions, gact(version=basename(db),
 dbdir=dirname(db)) reopens an existing release even for the default download
 task. Never promise a fresh installation from this call. Check validateDB,

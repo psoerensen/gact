@@ -60,7 +60,7 @@ ingestGWAS <- function(GAlist, selection, workers = 1L, import = TRUE,
     descriptor_stamp <- .gact_gwas_stamp(descriptor)
     GAlist <- readRDS(descriptor)
   }
-  .check_shared(GAlist)
+  if (is.list(GAlist) && !isTRUE(GAlist$research$local)) .check_shared(GAlist)
   if (!is.list(GAlist) || length(GAlist$dirs[["gstat"]]) != 1L)
     stop("Supply a GAlist database descriptor")
   database <- dirname(normalizePath(GAlist$dirs[["gstat"]], winslash = "/", mustWork = TRUE))
@@ -242,6 +242,7 @@ runGWASManifest <- function(manifest, descriptor, data_dir = NULL, out_dir = NUL
     descriptor_stamp <- .gact_gwas_stamp(descriptor)
     GAlist <- readRDS(descriptor)
   }
+  if (import) .check_shared(GAlist, append=TRUE)
   if (!is.null(liftover_map) && engine != "cpp") stop("liftover_map requires engine = 'cpp'")
   if (length(workers) != 1L || !is.finite(workers) || workers < 1 ||
       workers > .Machine$integer.max || workers != floor(workers)) stop("workers must be a positive integer")

@@ -1,0 +1,138 @@
+# Install and use a gact database
+
+Install gact with `R CMD INSTALL --library="$R_LIBS_USER" .` from the package
+root with an existing writable library on the R search path. See DESCRIPTION
+for dependencies. The prepared GRCh38 example requires compatible gbase
+mapped and sparse LD readers. GTEx tables use nanoparquet. gminer is
+optional and runs separately.
+
+## Choose the input once
+
+Use [installation.R](installation.R) from this directory. The first two
+commands below install and then reopen an existing collection. Set PREPARED_DB
+to the absolute directory of the trusted linked GRCh38 release with its
+verified resource inventory. Check space for the sum of the inventory,
+GTEx, scientific evidence and working space. The target version must be absent.
+
+```sh
+Rscript --vanilla installation.R install "$HOME/gact-data" "$PREPARED_DB"
+Rscript --vanilla installation.R open "$HOME/gact-data"
+```
+
+The default copies data and checks digests. Adding the argument `hardlink`
+shares selected immutable files by inode on one filesystem. Both names
+must stay immutable. The appendable Z matrix and rewritten metadata are
+private copies. Only use independently verified, quiescent sources. A link
+does not rehash the shared bytes. An interrupted install can leave an
+incomplete directory. Check for the final GAlist and use a new empty target
+for a retry. Custom annotations outside the prepared inventory need their
+own sources and registration.
+
+For a **source build**, use `Rscript --vanilla installation.R build "$HOME/new-data"`.
+This uses gact's chromosome tables or prepares the reference inputs, builds
+markers and liftover, downloads source annotations and creates sets.
+It requires source access unless provided by the corresponding preparation
+step. It cannot infer study selection, cohort relationships, latent references
+or LD choices. For a minimal empty tree use `createDB()` instead. For a
+published GRCh37 snapshot use the existing download task.
+
+On a source build, use `downloadDB()` for selected inputs, `prepareLD()`
+with matching genotype panels, `registerPackedLD()` for each prepared chromosome
+and `addLDRegions()` for the chosen regions. Use `prepareMembershipDB()` under
+gsets with an explicit covered axis and provenance. Register banks with
+`registerMembershipDB()` each session or retain their named directories
+in the descriptor. Persist changes to the versioned GAlist before opening
+new sessions. Never serialize live membership handles. For GTEx see
+[gtex.R](gtex.R). These steps do not reproduce curated study evidence
+without the provider tables and curation used to prepare it.
+
+## Directory contract
+
+The pre-integration implementation at revision `80c0bfb` in
+`R/create_gact.R`, the build tests and the original installation examples
+define the layout. The parent contains a version such as
+`hsa.GRCh38.0.0.1/`. The file `GAlist_hsa.GRCh38.0.0.1.rds` there
+records the assembly, named dirs, identifiers, maps, features, downloads,
+study IDs, files and panel registrations. Package and data versions are
+separate. Optional directories may be empty.
+
+| Directory | Responsibility |
+| --- | --- |
+| marker | Marker alleles, CPRA, genotype panels, sparse and packed LD, region definitions and indexes |
+| glist | Genotype list workspace for compatible workflows |
+| gstat | GWAS inventory, QC, study files, indexed matrix and study evidence |
+| gsets | Identifier sets, crosswalks, membership banks and versioned annotations |
+| gsea | Enrichment resources |
+| gbayes | Bayesian analysis resources |
+| gtex | Tissue expression, QTL sources and prepared tissue partitions |
+| gwas | GWAS workspace |
+| ldsc | LD score regression workspace |
+| drugdb | Drug and ATC mappings |
+| download | Download staging and local inputs |
+| script | Workflow scripts |
+| vep | Variant consequence resources |
+| recipes | Verified study recipes and indexes |
+| results | Derived results |
+| reference | Reference tables, lookups, liftover and latent references |
+| ensembl | Gene and regulatory inputs |
+| string | Protein interactions |
+| stitch | Chemical and protein interactions |
+| reactome | Pathways |
+| dgi | Drug and gene interactions |
+| gwascatalog | GWAS Catalog inputs |
+| diseases | Disease annotations |
+
+## What changed during integration
+
+DB1 and DB2 registered existing marker, study, LD, membership and H2
+inputs in place. The linked GAlist borrowed paths and used symbolic links
+for sets. Its side tables documented the registration. DB3 added GTEx
+data under the linked root. DB4 added sealed study evidence and field
+matrices there. DB5 verified the combined environment. A copy of the
+linked directory alone omits many inputs. The original source build
+cannot recover those additions from a version string.
+
+Use `registerResearchDB()` and `openResearchDB()` for that development
+workflow. On an installation, `gact(task = "install", ...)` uses
+`createDB()` and publishes one ordinary GAlist after validation. The
+existing research fields retain compatibility with readers of the study
+axis, bank paths and integrity stamps. The matrix alias points inside
+gstat. Sealed evidence lives in gstat/science/v1, GTEx in gtex/v10 and
+packed chromosomes under marker/packed. These subdirectories separate
+file formats that reuse filenames. LD views and indexes refer to local
+files. Source digests and evidence identifiers distinguish relocated
+receipts from the numerical data. No second registration is required.
+
+## Work with the installed data
+
+Use `gact(task = "open", version = "hsa.GRCh38.0.0.1", dbdir = parent)`
+to restore handles each session. See the executable example for selection
+by study ID, Z, LD and expression. For GWAS16 and GWAS17 choose a supported
+field such as beta after inspecting `inv$fields`. Check coverage and
+missingness before interpreting any value. Significant QTL pairs omit
+untested and nonsignificant pairs.
+
+After selecting and verifying a new study with `scanGWAS()`, run
+`Rscript --vanilla installation.R study "$HOME/gact-data" "$ACCESSION" "$RECIPES"`
+with its recipe directory. Existing matrix columns retain their order.
+New studies do not inherit scientific evidence, extra fields or group
+assignments. To add a quantitative TSV with id (rsID), feature and value
+columns use `Rscript --vanilla installation.R annotation "$HOME/gact-data" scores.tsv Scores`.
+See [annotation.R](annotation.R) for signed and other inputs.
+
+For optional gminer analyses point the analysis specification's
+`resources.database` at the version directory. Use
+`gminer::gminer(spec = spec, action = "validate")` and then
+`action = "plan"`. Check ancestry, overlap, scaling and model eligibility
+before running any analysis. Planning does not establish eligibility.
+
+## Recovery
+
+Back up the complete version directory on independent storage during
+a write-free interval. Include the descriptor, data, seals, provenance,
+recipes, private source files, program versions and external runtime
+requirements. Retain the original provider evidence separately. Restore
+to the recorded absolute path, reopen and run `validateDB(ga, checksums = TRUE)`
+before use. Reinstall from verified inputs for a different root. Hard
+links protect against loss of one name only. An in-place write or
+storage failure can affect every name.

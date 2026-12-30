@@ -1,16 +1,16 @@
 A gact database brings study summaries, markers and annotations together under
 a versioned assembly. Its `GAlist` descriptor records the resource paths.
 
-## Open a linked research release
+## Open a database
 
-For an existing linked release, supply the parent and the exact directory
-name. In an activated research shell the path comes from `RESEARCH_DB`.
+Supply the parent and exact version directory name. Set `RESEARCH_DB`
+to the full path of the installed version before starting R.
 
 ```r
 library(gact)
 db <- Sys.getenv("RESEARCH_DB")
 stopifnot(dir.exists(db))
-ga <- gact(version = basename(db), dbdir = dirname(db))
+ga <- gact(task = "open", version = basename(db), dbdir = dirname(db))
 stopifnot(validateDB(ga)$ok)
 ga$dirs[c("marker", "matrix", "gsets")]
 inv <- inventoryDB(ga, counts = FALSE)
@@ -59,7 +59,23 @@ files by accession and ancestry.
 
 ### Install prepared resources locally
 
-For GRCh38, obtain an approved copy of the marker database and verified recipes
+With gact 0.0.0.9 and compatible gbase mapped LD readers, install a complete
+trusted linked GRCh38 release into a new version directory. Check available
+space for the full input first.
+
+```r
+ga <- gact::gact(task = "install", version = "hsa.GRCh38.0.0.1",
+                 GAlist = Sys.getenv("PREPARED_DB"), dbdir = path.expand("~/gact-data"))
+```
+
+The standard GAlist records local resources. Marker and LD files live in
+`marker`, study matrices and evidence in `gstat`, memberships in `gsets`,
+GTEx in `gtex` and latent inputs in `reference`. The optional
+`hardlink = TRUE` shares immutable files on one filesystem. Keep an
+independent backup and restore at the same absolute path.
+[Directory guide](https://github.com/psoerensen/gact/blob/main/inst/examples/installation.md)
+
+For a partial GRCh38 setup, obtain an approved copy of the marker database and verified recipes
 from the project maintainer, or assemble the database from the documented
 prepared inputs. Keep each recipe JSON with its `recipes.tsv`. An index by
 itself lists recipes and provides the metadata needed to select them. The

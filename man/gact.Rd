@@ -10,11 +10,13 @@ gact(
   task = "download",
   dbdir = NULL,
   timeout = 3000,
-  workers = 1L
+  workers = 1L,
+  hardlink = FALSE
 )
 }
 \arguments{
-\item{GAlist}{A list object providing information and infrastructure of the gact database.}
+\item{GAlist}{An existing database list for createSets, or the directory
+of a complete trusted linked GRCh38 release for install.}
 
 \item{version}{Database release, \code{"hsa.GRCh37.0.0.1"} or \code{"hsa.GRCh38.0.0.1"}.
 The default task opens an installed \code{"hsa.grch38.0.0.1.research"} in dbdir.
@@ -22,7 +24,11 @@ Omit for \code{task = "createSets"} with an existing descriptor.}
 
 \item{task}{\code{"download"} installs a published release. \code{"build"} creates a
 new release with marker and annotation sets. \code{"createSets"} builds sets
-in an existing GAlist.}
+in an existing GAlist. Use "install" with GAlist set to a trusted
+prepared GRCh38 linked release directory, or "open" to reopen.}
+
+\item{hardlink}{Use same-filesystem links for immutable numerical payloads
+during installation. Keep both copies immutable. Defaults to FALSE.}
 
 \item{dbdir}{The directory where the database should be stored, by default the current working directory.}
 

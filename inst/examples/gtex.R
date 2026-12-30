@@ -1,14 +1,14 @@
 # Run once as the administrator of an unprepared GRCh38 research release.
 # Requires Matrix and nanoparquet. No requester-pays objects are selected.
 install_gtex <- function(directory) {
-  ga <- openResearchDB(directory)
+  ga <- gact(task = "open", version = basename(directory), dbdir = dirname(directory))
   ga <- downloadDB(ga, what = "gtex", release = "v10")
   prepareGTEx(ga)
 }
 
 # Read one tissue per assay. No GWAS outcomes or donor-level data are used.
 check_gtex <- function(directory, tissue = "Liver") {
-  ga <- openResearchDB(directory)
+  ga <- gact(task = "open", version = basename(directory), dbdir = dirname(directory))
   info <- inventoryDB(ga, counts = FALSE)$gtex
   stopifnot(validateDB(ga)$ok, tissue %in% info$tissues$tissue)
   stopifnot(all(info$sources$size == file.size(file.path(dirname(info$directory),

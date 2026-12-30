@@ -31,7 +31,8 @@ Open your descriptor once per R session. It records the paths of the database
 resources and the build.
 
 ```r
-GAlist <- readRDS("GAlist.rds")  # Use your saved descriptor path.
+GAlist <- gact::gact(task = "open", version = "hsa.GRCh38.0.0.1",
+                     dbdir = path.expand("~/gact-data"))
 ```
 
 ## Import a study

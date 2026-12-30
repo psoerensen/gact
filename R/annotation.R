@@ -34,7 +34,7 @@
 #' @export
 ingestAnnotation <- function(GAlist, file, name, entity, identifier, type,
                              assembly = GAlist$assembly, version = "1",
-                             directory = file.path(GAlist$dbdir, "annotations"),
+                             directory = .annotation_root(GAlist),
                              axis = NULL, entities = NULL,
                              coverage = c("complete", "zero"), memory_mb = 1024) {
   type <- match.arg(type, c("quantitative","binary","categorical","network","molecular"))
@@ -307,7 +307,7 @@ annotationLinks <- function(GAlist, name) {
 # choose between multiple revisions by date or lexical ordering.
 .annotation_versions <- function(ga) {
   if (is.null(ga$dbdir)) return(NULL)
-  root <- file.path(ga$dbdir, "annotations")
+  root <- .annotation_root(ga)
   if (!dir.exists(root)) return(NULL)
   roots <- list.dirs(root, full.names = TRUE, recursive = FALSE)
   paths <- unlist(lapply(roots, list.dirs, full.names = TRUE, recursive = FALSE),
