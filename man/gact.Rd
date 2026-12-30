@@ -22,7 +22,8 @@ gact(
 \item{GAlist}{An existing database list for createSets, or the directory
 of a complete trusted linked GRCh38 release for install.}
 
-\item{version}{Database release, \code{"hsa.GRCh37.0.0.1"} or \code{"hsa.GRCh38.0.0.1"}.
+\item{version}{Database identifier from \code{list_gact_versions()}. Use
+\code{task = "open"} for the independent \code{"hsa.grch38.0.0.2.research"} database.
 The default task opens an installed \code{"hsa.grch38.0.0.1.research"} in dbdir.
 Omit for \code{task = "createSets"} with an existing descriptor.}
 

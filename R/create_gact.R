@@ -17,7 +17,8 @@
 #'
 #' @param GAlist An existing database list for createSets, or the directory
 #'   of a complete trusted linked GRCh38 release for install.
-#' @param version Database release, `"hsa.GRCh37.0.0.1"` or `"hsa.GRCh38.0.0.1"`.
+#' @param version Database identifier from `list_gact_versions()`. Use
+#'   `task = "open"` for the independent `"hsa.grch38.0.0.2.research"` database.
 #'   The default task opens an installed `"hsa.grch38.0.0.1.research"` in dbdir.
 #'   Omit for `task = "createSets"` with an existing descriptor.
 #' @param task `"download"` installs a published release. `"build"` creates a
@@ -116,8 +117,11 @@ gact <- function(GAlist=NULL, version=NULL, task="download",
  }
 
  if (task == "install") {
-  if (!identical(version, "hsa.GRCh38.0.0.1"))
-   stop("Prepared installation requires hsa.GRCh38.0.0.1.")
+  version <- unname(version)
+  if (!version %in% c("hsa.GRCh38.0.0.1", .research2_version))
+   stop("Prepared installation requires hsa.GRCh38.0.0.1 or ", .research2_version, ".")
+  if (identical(version, .research2_version) && !identical(hardlink, FALSE))
+   stop("The independent research installation requires hardlink = FALSE.")
   return(.install_prepared(GAlist, dbdir, version, hardlink))
  }
  if (task == "open" && !isTRUE(version_metadata$linked)) {
@@ -419,6 +423,12 @@ rm(shared_resources)
 gact_versions[["hsa.grch38.0.0.1.research"]] <- utils::modifyList(
  gact_versions[["hsa.GRCh38.0.0.1"]],
  list(created = "2026-12-30", linked = TRUE, description = "Local shared GRCh38 research collection"))
+
+.research2_version <- "hsa.grch38.0.0.2.research"
+gact_versions[[.research2_version]] <- utils::modifyList(
+ gact_versions[["hsa.GRCh38.0.0.1"]],
+ list(created = "2026-12-30",
+      description = "Independent GRCh38 research database with default EUR LD and all packed panels"))
 
 .gact_version_metadata <- function(version) {
  if (!is.character(version) || length(version) != 1L || is.na(version)) return(NULL)

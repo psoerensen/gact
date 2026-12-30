@@ -2,12 +2,12 @@
 
 ## Open the installed GRCh38 environment
 
-For new work after review, start a fresh allocated Bash shell in the
+For new work, start a fresh allocated Bash shell in the
 GenomeDK project root. Keep existing projects on their recorded environment.
 The standard installation already contains the data and packages.
 
 ```bash
-source /faststorage/project/gactcore/clean-4/activate.sh
+source /faststorage/project/gactcore/software/research-2/activate.sh
 gminer --version
 gminer capabilities
 gminer methods
@@ -17,10 +17,10 @@ R --vanilla
 ```r
 library(gact)
 library(gminer)
-packageVersion("gact")    # 0.0.0.10
+packageVersion("gact")    # 0.0.0.11
 packageVersion("gminer")  # 0.1.33
 parent <- Sys.getenv("GACT_HOME")
-ga <- gact(version="hsa.GRCh38.0.0.1", dbdir=parent, task="open")
+ga <- gact(version="hsa.grch38.0.0.2.research", dbdir=parent, task="open")
 summaryDB(ga)
 inv <- inventoryDB(ga, counts=FALSE)
 inv$studies
@@ -29,13 +29,22 @@ subset(inv$versions, selected)
 ```
 
 The activation selects the CI2 R coordinator and the original verified
-native workers. See `$GACT_HOME/manifest.json` for their separate revisions.
+native workers. See `$RESEARCH_HOME/environment.json` for their separate revisions.
 For a safe demonstration, run the installed example in a fresh R session.
 It uses temporary inputs, selects a new resource, pins it and rolls back.
 
 ```bash
-Rscript --vanilla "$GACT_HOME/ci2-20d4e9b/rlib/gact/examples/resource-versions.R"
+Rscript --vanilla "$RESEARCH_HOME/rlib/gact/examples/resource-versions.R"
 ```
+
+For scripted discovery use
+`Rscript --vanilla "$RESEARCH_HOME/rlib/gact/examples/installation.R" open "$GACT_HOME" hsa.grch38.0.0.2.research`.
+
+The independent research installation selects the default EUR LD and all
+seven packed panels. Its prepared installer accepts the original linked
+inventory with the known window1cm alternative and requires independent
+copies. The standard GRCh38 installer still retains all alternatives.
+Opening the installed database needs no linked source.
 
 The installation and update commands below are for separately authorised
 changes. Use a writable test database for practice. Never use a shared

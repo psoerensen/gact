@@ -90,6 +90,32 @@
   .install_seal(root,paste0(c("axis","evidence","fields","metadata"),".tsv"))
 }
 
+# Only this prepared release omits the original window1cm panel. Match its
+# file identities, never a substring of the user's parent directory.
+.research2_origin <- function(origin) {
+  r <- origin$research$resources
+  alternatives <- origin$ldPanelAlternatives$EUR
+  expected <- as.vector(outer(c("AFR","AMR","CSA","EAS","EUR","EUR_18m_variants","MID"),
+                              1:22, paste, sep = "/"))
+  if (length(origin$packedLD) != length(expected) ||
+      !setequal(names(origin$packedLD), expected) ||
+      !identical(names(alternatives), "window1cm"))
+    stop("Expected all seven packed panels and the original window1cm alternative.")
+  tag <- ".ld-ec54b8d3f5d0d676b70b72b52f545a4f."
+  metadata <- "g1000_eur.metadata-e3100c0eaaba8c6d47d456252748e22c"
+  parent <- dirname(r$path)
+  omit <- grepl(tag, basename(r$path), fixed = TRUE) |
+    basename(parent) == metadata | basename(dirname(parent)) == metadata
+  stopifnot(sum(omit) == 35L,
+            isTRUE(alternatives$window1cm$descriptor %in% r$path[omit]),
+            isTRUE(origin$ldPanels$EUR$descriptor %in% r$path[!omit]))
+  origin$ldPanelAlternatives$EUR <- NULL
+  keep <- !origin$downloads$dest_file %in% r$path[omit]
+  origin$downloads <- origin$downloads[keep,,drop=FALSE]
+  origin$research$resources <- r[!omit,,drop=FALSE]
+  origin
+}
+
 .install_prepared <- function(directory, parent, version, hardlink) {
   stopifnot(is.character(directory),length(directory)==1L,dir.exists(directory),
             is.logical(hardlink),length(hardlink)==1L,!is.na(hardlink))
@@ -100,6 +126,7 @@
             identical(origin$dbdir,directory),validateDB(origin)$ok)
   if (dir.exists(file.path(directory,"annotations")))
     stop("Install separately registered custom annotations from their source files.")
+  if (identical(version, .research2_version)) origin <- .research2_origin(origin)
   r <- origin$research$resources
   stopifnot(nrow(r)>0L,all(r$algorithm %in% c("sha256","md5")),
             all(file.size(r$path)==r$bytes))

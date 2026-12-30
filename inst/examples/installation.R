@@ -1,14 +1,14 @@
 # Rscript --vanilla installation.R install PARENT LINKED_RELEASE [hardlink]
 # Rscript --vanilla installation.R build PARENT
-# Rscript --vanilla installation.R open PARENT
+# Rscript --vanilla installation.R open PARENT [VERSION]
 # Rscript --vanilla installation.R study PARENT ACCESSION RECIPE_DIRECTORY
 # Rscript --vanilla installation.R annotation PARENT SCORES_TSV NAME
 library(gact)
 args <- commandArgs(TRUE)
 stopifnot(length(args) >= 2L)
 action <- match.arg(args[1], c("install","open","build","study","annotation"))
-v <- "hsa.GRCh38.0.0.1"
 parent <- path.expand(args[2])
+v <- if (action == "open" && length(args) == 3L) args[3] else "hsa.GRCh38.0.0.1"
 reopen <- function() gact(task = "open", version = v, dbdir = parent)
 if (action == "install") {
   stopifnot(length(args) %in% 3:4, length(args) == 3L || args[4] == "hardlink")

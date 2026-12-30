@@ -1,5 +1,9 @@
 # Development version
 
+* 0.0.0.11 registers the independent GRCh38 research database for ordinary
+  opening and prepared installation with default EUR LD and seven packed
+  panels. Standard and linked database identifiers remain supported.
+
 * Version 0.0.0.6 adds linked local GRCh38 registration, validation, inventory
   and selective access. Shared release inputs are protected by the principal
   database write interfaces.
