@@ -41,6 +41,62 @@ ingest_recipe_fixture <- function() {
   list(root = root, ga = ga, descriptor = descriptor, ids = ids, paths = paths, files = files, tsv = tsv)
 }
 
+test_that("a field and retained GWAS version survive incremental ingestion", {
+  x <- ingest_recipe_fixture()
+  on.exit(unlink(x$root,recursive=TRUE))
+  ingestGWAS(x$ga,x$ids[1L],storage="z")
+  ga <- readRDS(x$descriptor)
+  ga$dbdir <- x$root
+  ga$version <- basename(x$root)
+  ga$assembly <- "GRCh38"
+  ga$dirs["results"] <- file.path(x$root,"results")
+  dir.create(ga$dirs[["results"]])
+  file <- file.path(x$root,paste0("GAlist_",ga$version,".rds"))
+  file.rename(x$descriptor,file)
+  saveRDS(ga,file)
+  current <- function() {
+    a <- readRDS(file)
+    attr(a,"descriptor_stamp") <- gact:::.gact_gwas_stamp(file)
+    a
+  }
+  m <- file.path(ga$dirs[["gstat"]],"matrix")
+  d <- file.path(ga$dirs[["gstat"]],"quality-r2")
+  dir.create(d)
+  hash <- gact:::.packed_ld_hash
+  writeBin(c(1,NA_real_,0.5),file.path(d,"quality.f64.bin"),endian="little")
+  data.table::fwrite(data.frame(field="quality",study_id="GWAS1",column=1,observed=2,
+    missing=1), file.path(d,"fields.tsv"),sep="\t")
+  data.table::fwrite(data.frame(markers_sha256=hash(file.path(m,"markers.tsv")),
+    studies_sha256=hash(file.path(m,"studies.tsv"))),file.path(d,"axis.tsv"),sep="\t")
+  f <- list.files(d)
+  data.table::fwrite(data.frame(file=f,sha256=vapply(file.path(d,f),hash,"")),
+      file.path(d,"checksums.tsv"),sep="\t")
+  writeLines(hash(file.path(d,"checksums.tsv")),file.path(d,"seal"))
+  z <- file.path(m,"z.f64.bin")
+  original <- hash(z)
+  prefix <- readBin(z,"raw",n=file.size(z))
+  selected <- gact(current(),task="select",resource="field/quality",release="r2",source=d)
+  expect_identical(hash(z),original)
+  retained <- gact(selected,task="pin",release="before",retain=TRUE)
+  simple <- gact(selected,task="pin",release="plain")
+  link <- tempfile(tmpdir=x$root)
+  if (file.link(z,link)) {
+    expect_error(.Call(gact:::C_gact_private_file,z),"private")
+    unlink(link)
+  }
+  second <- ingestGWAS(current(),x$ids[2L],storage="z")
+  expect_identical(second$ingest_report$status,"imported",info=second$ingest_report$issues)
+  saved <- readRDS(retained)
+  expect_true(validateDB(saved)$ok)
+  expect_false(validateDB(readRDS(simple))$ok)
+  expect_identical(hash(file.path(saved$dirs[["matrix"]],"z.f64.bin")),original)
+  expect_identical(readBin(z,"raw",n=length(prefix)),prefix)
+  expect_identical(current()$study_revisions[[original]]$columns,"GWAS1")
+  a <- openMarkerStat(current(),field="quality")
+  expect_identical(as.numeric(readMarkerStat(a,1:3,"GWAS1")),c(1,NA_real_,.5))
+  closeMarkerStat(a)
+})
+
 test_that("a local prepared release can append a verified study and reopen", {
   x <- ingest_recipe_fixture()
   on.exit(unlink(x$root, recursive = TRUE))

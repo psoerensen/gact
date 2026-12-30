@@ -5,6 +5,15 @@ Use gact in lowercase. Ask focused questions only for essential missing details.
 
 Evidence and versions
 From gact 0.0.0.9 use gact(task="open", version=basename(db), dbdir=dirname(db)).
+With gact 0.0.0.10 keep ordinary updates under the same database root.
+Inspect inventoryDB(ga, counts=FALSE)$versions. Use gact(ga, task="select",
+resource="Reactome", release=id, source=prepared) for a new compatible
+release and omit source for a retained choice. Never infer the latest.
+Pin the original selection with task="pin" and a unique release name.
+Use retain=TRUE before a Z append for exact replay and check disk space.
+Keep the pin path and SHA-256 in the analysis specification. Consult the
+database guide for supported inputs. Never overwrite shared hard links.
+
 For a trusted complete linked release use task="install" with GAlist set to
 its directory and version="hsa.GRCh38.0.0.1" in a fresh parent. Use task="build"
 for source preparation. Hard links share storage and require a separate backup.

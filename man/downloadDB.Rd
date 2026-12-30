@@ -43,7 +43,9 @@ can use its accompanying \code{.sha256} file.}
 \item{ancestry}{For \code{what = "panukb-ldscores"}, a population such as \code{"PanUKBB-EUR"} (default EUR).}
 
 \item{release}{Use "v10" for public GRCh38 GTEx resources. Defaults to
-v10 on GRCh38. Legacy GRCh37 descriptors retain the historical bundle.}
+v10 on GRCh38. For Reactome, Ensembl, STRING or STITCH, a release
+stages resources (local paths or HTTPS URLs with matching sha256)
+in a new directory without changing the selected inputs.}
 
 \item{resources}{Optional v10 categories (variants, genes, transcripts,
 tissues, expression, eQTL including eGenes, sQTL, readme). Tissue

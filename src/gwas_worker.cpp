@@ -963,6 +963,25 @@ void close_guard(SEXP token) {
 }
 }
 
+// An append is the only in-place payload update. Refuse aliases before
+// creating a rollback journal (which could otherwise truncate an alias).
+extern "C" SEXP gact_private_file(SEXP name) {
+#ifdef _WIN32
+    HANDLE h = CreateFileA(path(name), FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+        FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    BY_HANDLE_FILE_INFORMATION info{};
+    bool ok = h != INVALID_HANDLE_VALUE && GetFileInformationByHandle(h, &info) &&
+        info.nNumberOfLinks == 1 && !(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT);
+    if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+#else
+    struct stat s{};
+    bool ok = lstat(path(name), &s) == 0 && S_ISREG(s.st_mode) && s.st_nlink == 1;
+#endif
+    if (!ok) Rf_error("GWAS append requires a private regular file, not a shared link");
+    return R_NilValue;
+}
+
 extern "C" SEXP gact_gwas_lock(SEXP name) {
     SEXP token = PROTECT(R_MakeExternalPtr(nullptr, R_NilValue, R_NilValue));
     R_RegisterCFinalizerEx(token, close_guard, TRUE);

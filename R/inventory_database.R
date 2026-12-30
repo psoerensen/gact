@@ -53,6 +53,8 @@ inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
   if (length(GAlist$annotations))
     out$registered <- do.call(rbind, lapply(GAlist$annotations, as.data.frame))
   out$annotation_versions <- .annotation_versions(GAlist)
+  out$versions <- .gact_versions(GAlist, out$annotation_versions)
+  if(length(GAlist$metadata$integrity)) out$selected_files <- GAlist$metadata$integrity
   if (!is.null(GAlist$gtex$release)) {
     out$gtex <- GAlist$gtex
     x <- out$gtex$summary
@@ -62,7 +64,15 @@ inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
     for (k in c("GTEx10_eQTL","GTEx10_sQTL"))
       out$banks <- rbind(out$banks,data.frame(name=k,path=GAlist$memberships[[k]]$directory))
   }
-  .study_inventory(GAlist,out)
+  out <- .study_inventory(GAlist,out)
+  for (field in names(GAlist$fieldAlternatives)) {
+    a <- GAlist$fieldAlternatives[[field]][[.selected(GAlist,paste0("field/",field))]]
+    if(is.null(a)||isTRUE(a$baseline)) next
+    old <- out$fields
+    if(length(old)) old <- old[old$field!=field,,drop=FALSE]
+    out$fields <- as.data.frame(data.table::rbindlist(list(old,a$fields),fill=TRUE))
+  }
+  out
 }
 
 .gact_inventory_file <- function(path) {
@@ -232,7 +242,7 @@ inventoryDB <- function(GAlist, recipe_dir = NULL, counts = TRUE) {
     "Variant consequences" = "rs2vep.rds"
   )
   directory <- .gact_inventory_dir(GAlist, "gsets")
-  paths <- if (is.na(directory)) rep(NA_character_, length(files)) else file.path(directory, files)
+  paths <- if (is.na(directory)) rep(NA_character_, length(files)) else .set_file(GAlist, files)
   present <- .gact_inventory_file(paths)
   features <- memberships <- rep(NA_real_, length(files))
   if (counts) for (i in which(present)) {

@@ -17,7 +17,9 @@
 #'   Use `"gstat"` to install a published study collection into an empty
 #'   inventory. Existing study inventories are protected from replacement.
 #' @param release Use "v10" for public GRCh38 GTEx resources. Defaults to
-#'   v10 on GRCh38. Legacy GRCh37 descriptors retain the historical bundle.
+#'   v10 on GRCh38. For Reactome, Ensembl, STRING or STITCH, a release
+#'   stages resources (local paths or HTTPS URLs with matching sha256)
+#'   in a new directory without changing the selected inputs.
 #' @param resources Optional v10 categories (variants, genes, transcripts,
 #'   tissues, expression, eQTL including eGenes, sQTL, readme). Tissue
 #'   selection for these archives occurs during preparation.
@@ -35,6 +37,33 @@ downloadDB <- function(GAlist = NULL, what = NULL,
                        min_combined_score = 900, min_interactions = 5,
                        archive = NULL, sha256 = NULL, ancestry = "EUR",
                        release = NULL, resources = NULL) {
+ if (isTRUE(GAlist$metadata$pinned)) stop("Pinned analysis is read-only.")
+ if (!is.null(release) && length(what)==1L && what%in%c("reactome","ensembl","string","stitch")) {
+   stopifnot(!isTRUE(GAlist$metadata$linked),is.character(release),length(release)==1L,
+     grepl("^[[:alnum:]][[:alnum:]_.-]*$",release),.gact_ids(resources),
+     .gact_ids(basename(resources)),!any(basename(resources)%in%c(".","..")),
+     length(sha256)==length(resources),all(grepl("^[a-f0-9]{64}$",sha256)))
+   parent <- GAlist$dirs[[what]]
+   target <- file.path(parent,release)
+   if(file.exists(target)) stop("Release already exists.")
+   stage <- tempfile(".download-",tmpdir=parent)
+   stopifnot(dir.create(stage))
+   on.exit(if(dir.exists(stage)) unlink(stage,recursive=TRUE))
+   for(i in seq_along(resources)) {
+     u <- resources[i]
+     f <- file.path(stage,basename(u))
+     if(file.exists(u)) .install_copy(u,f,hash=sha256[i])
+     else {
+       stopifnot(startsWith(u,"https://"))
+       curl::curl_download(u,f,quiet=TRUE)
+       stopifnot(.packed_ld_hash(f)==sha256[i])
+     }
+   }
+   stopifnot(file.rename(stage,target))
+   for(i in seq_along(resources))
+     GAlist <- log_download(GAlist,what,release,resources[i],target,"success",sha256[i])
+   return(GAlist)
+ }
  if (identical(what, "gtex") &&
      (!is.null(release) || !is.null(resources) || identical(.gact_catalog_build(GAlist), "GRCh38")))
    return(.gtex_download(GAlist, release %||% "v10", resources))
@@ -322,6 +351,7 @@ downloadDB <- function(GAlist = NULL, what = NULL,
   for (u in urls) {
     destfile <- file.path(dest, basename(u))
     message("Downloading: ", basename(u))
+    if(file.exists(destfile)) .Call(C_gact_private_file,destfile)
     download.file(u, destfile, mode = "wb")
   }
 

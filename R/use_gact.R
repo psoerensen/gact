@@ -112,13 +112,13 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
      p=x$qval)
   })
  }
- if(feature=="GO") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"go.rds"))
- if(feature=="Pathways") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"reactome2ensg.rds"))
- if(feature=="ProteinComplexes") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"string2ensg.rds"))
- if(feature=="ChemicalComplexes") sets <- readRDS(file=file.path(GAlist$dirs["gsets"],"stitch2ensg.rds"))
+ if(feature=="GO") sets <- readRDS(file=.set_file(GAlist, "go.rds"))
+ if(feature=="Pathways") sets <- readRDS(file=.set_file(GAlist, "reactome2ensg.rds"))
+ if(feature=="ProteinComplexes") sets <- readRDS(file=.set_file(GAlist, "string2ensg.rds"))
+ if(feature=="ChemicalComplexes") sets <- readRDS(file=.set_file(GAlist, "stitch2ensg.rds"))
  if(feature=="DrugGenes") {
-  path <- file.path(GAlist$dirs["gsets"], "drugGenes.rds")
-  if (!file.exists(path)) path <- file.path(GAlist$dirs["gsets"], "drug2ensg.rds")
+  path <- .set_file(GAlist, "drugGenes.rds")
+  if (!file.exists(path)) path <- .set_file(GAlist, "drug2ensg.rds")
   sets <- readRDS(path)
  }
  if(feature=="DrugATCGenes") {
@@ -126,14 +126,14 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
   sets <- split(GAlist$target$Target[hasATC],GAlist$target$Drug[hasATC])
   sets <- lapply(sets,unique)
  }
- if(feature=="DrugComplexes") sets <- readRDS(file.path(GAlist$dirs["gsets"],"drugComplex.rds"))
- if(feature=="DiseaseGenes") sets <- readRDS(file = file.path(GAlist$dirs["gsets"],"disease2ensg_human_disease_integrated_full.rds"))
- if(feature=="DiseaseGenesEXP") sets <- readRDS(file = file.path(GAlist$dirs["gsets"],"disease2ensg_human_disease_experiments_filtered.rds"))
- if(feature=="DiseaseGenesKB") sets <- readRDS(file = file.path(GAlist$dirs["gsets"],"disease2ensg_human_disease_knowledge_filtered.rds"))
- if(feature=="DiseaseGenesTM") sets <- readRDS(file = file.path(GAlist$dirs["gsets"],"disease2ensg_human_disease_textmining_filtered.rds"))
- if(feature=="DiseaseGenesEXPplus") sets <- readRDS(file = file.path(GAlist$dirs["gsets"],"disease2ensg_human_disease_experiments_full.rds"))
- if(feature=="DiseaseGenesKBplus") sets <- readRDS(file = file.path(GAlist$dirs["gsets"],"disease2ensg_human_disease_knowledge_full.rds"))
- if(feature=="DiseaseGenesTMplus") sets <- readRDS(file = file.path(GAlist$dirs["gsets"],"disease2ensg_human_disease_textmining_full.rds"))
+ if(feature=="DrugComplexes") sets <- readRDS(.set_file(GAlist, "drugComplex.rds"))
+ if(feature=="DiseaseGenes") sets <- readRDS(file = .set_file(GAlist, "disease2ensg_human_disease_integrated_full.rds"))
+ if(feature=="DiseaseGenesEXP") sets <- readRDS(file = .set_file(GAlist, "disease2ensg_human_disease_experiments_filtered.rds"))
+ if(feature=="DiseaseGenesKB") sets <- readRDS(file = .set_file(GAlist, "disease2ensg_human_disease_knowledge_filtered.rds"))
+ if(feature=="DiseaseGenesTM") sets <- readRDS(file = .set_file(GAlist, "disease2ensg_human_disease_textmining_filtered.rds"))
+ if(feature=="DiseaseGenesEXPplus") sets <- readRDS(file = .set_file(GAlist, "disease2ensg_human_disease_experiments_full.rds"))
+ if(feature=="DiseaseGenesKBplus") sets <- readRDS(file = .set_file(GAlist, "disease2ensg_human_disease_knowledge_full.rds"))
+ if(feature=="DiseaseGenesTMplus") sets <- readRDS(file = .set_file(GAlist, "disease2ensg_human_disease_textmining_full.rds"))
 
  if(feature=="KEGG") {
   #msigdb <- msigdbr(species = "human", category = "C2", subcategory = "CP:KEGG")
@@ -147,11 +147,11 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
  }
 
  if(feature%in%c("ATC1Genes","ATC2Genes","ATC3Genes","ATC4Genes")) {
-  if(feature=="ATC1Genes") atcSets <- readRDS(file = file.path(GAlist$dirs["gsets"], "atcSets1.rds"))
-  if(feature=="ATC2Genes") atcSets <- readRDS(file = file.path(GAlist$dirs["gsets"], "atcSets2.rds"))
-  if(feature=="ATC3Genes") atcSets <- readRDS(file = file.path(GAlist$dirs["gsets"], "atcSets3.rds"))
-  if(feature=="ATC4Genes") atcSets <- readRDS(file = file.path(GAlist$dirs["gsets"], "atcSets4.rds"))
-  drugSets <- readRDS(file=file.path(GAlist$dirs["gsets"],"drug2ensg.rds"))
+  if(feature=="ATC1Genes") atcSets <- readRDS(file = .set_file(GAlist, "atcSets1.rds"))
+  if(feature=="ATC2Genes") atcSets <- readRDS(file = .set_file(GAlist, "atcSets2.rds"))
+  if(feature=="ATC3Genes") atcSets <- readRDS(file = .set_file(GAlist, "atcSets3.rds"))
+  if(feature=="ATC4Genes") atcSets <- readRDS(file = .set_file(GAlist, "atcSets4.rds"))
+  drugSets <- readRDS(file=.set_file(GAlist, "drug2ensg.rds"))
   atcSets <- mapSetsDB(sets=atcSets, featureID=names(drugSets), index=FALSE)
   sets <- lapply(atcSets, function(x){
    unlist(drugSets[x])
@@ -241,15 +241,14 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
  # }
 
  if(feature=="String") {
-  file_string <- file.path(GAlist$dirs["gsets"],"9606.protein.links.v11.5.txt.gz")
-  string <- fread(file_string, data.table=FALSE)
+  string <- .read_network(GAlist,"STRING",.set_file(GAlist, "9606.protein.links.v11.5.txt.gz"))
   string  <- string[string$combined_score>=min_combined_score,]
   string <- split( string$protein2,f=as.factor(string$protein1))
   sets <- string[sapply(string ,length)>=min_interactions]
  }
  if(feature=="Stitch") {
   file_stitch <- "http://stitch.embl.de/download/protein_chemical.links.v5.0/9606.protein_chemical.links.v5.0.tsv.gz"
-  stitch <- fread(file_stitch, data.table=FALSE)
+  stitch <- .read_network(GAlist,"STITCH",file_stitch)
   stitch$protein <- gsub("9606.","",stitch$protein)
   stitch <- stitch[stitch$protein%in%names(GAlist$map$ensp2ensg),]
   stitch  <- stitch[stitch$combined_score>=min_combined_score,]
@@ -271,6 +270,28 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
 
 #' @export
 #'
+.read_network <- function(ga,k,path,validate=FALSE) {
+  if(!validate) {
+    id <- .selected(ga,paste0("network/",k))
+    paths <- ga$sets_metadata$networks[[k]]
+    if(id%in%names(paths)) path <- paths[[id]]
+    else if(isTRUE(ga$metadata$pinned)&&startsWith(path,"http"))
+      stop("Pin a local network before replay.")
+  }
+  x <- data.table::fread(path,data.table=FALSE)
+  if(validate) {
+    proteins <- if(k=="STRING") c("protein1","protein2") else "protein"
+    stopifnot(nrow(x)>0L,all(c(proteins,if(k=="STITCH")"chemical","combined_score")%in%names(x)),
+              is.numeric(x$combined_score),all(is.finite(x$combined_score)),
+              all(x$combined_score>=0 & x$combined_score<=1000))
+    for(field in proteins) {
+      ids <- sub("^9606[.]","",x[[field]])
+      if(!all(ids%in%names(ga$map$ensp2ensg))) stop("Incompatible protein identifiers.")
+    }
+  }
+  x
+}
+
 #' @title Expand drug targets through local STRING interactions
 #'
 #' @description Combines local drug-gene sets with protein-interaction partners and maps them back to genes.
@@ -284,9 +305,9 @@ getFeatureSets <- function(GAlist=NULL, feature=NULL, featureID=NULL, minsets=NU
 #' @return Named list of unique gene IDs for each drug, including its original targets.
 #' @export
 getDrugComplexesDB <- function(GAlist=NULL, min_interactions=1, min_combined_score=900) {
- drugGenes <- readRDS(file=file.path(GAlist$dirs["gsets"],"drug2ensg.rds"))
+ drugGenes <- readRDS(file=.set_file(GAlist, "drug2ensg.rds"))
  #file_string <- file.path(GAlist$dirs["gsets"],"9606.protein.links.v11.5.txt.gz")
- file_string <- file.path(GAlist$dirs["gsets"],"9606.protein.links.v12.0.txt.gz")
+ file_string <- .set_file(GAlist, "9606.protein.links.v12.0.txt.gz")
  string <- fread(file_string, data.table=FALSE)
  string  <- string[string$combined_score>=min_combined_score,]
  string <- split( string$protein2,f=as.factor(string$protein1))
@@ -331,17 +352,17 @@ getMarkerSets <- function(GAlist = NULL, feature = NULL, featureID = NULL,
  if(is.null(feature)) stop("Feature is required")
 
  setsfile <- NULL
- if(feature=="Genesplus") setsfile <- file.path(GAlist$dirs["gsets"],"ensg2rsids.rds")
- if(feature=="Genes") setsfile <- file.path(GAlist$dirs["gsets"],"ensg2rsids_10kb.rds")
- if(feature=="Entrez Genes") setsfile <- file.path(GAlist$dirs["gsets"],"eg2rsids_10kb.rds")
- if(feature=="Gene Symbol") setsfile <- file.path(GAlist$dirs["gsets"],"sym2rsids_10kb.rds")
- if(feature=="Proteins") setsfile <- file.path(GAlist$dirs["gsets"],"ensp2rsids_10kb.rds")
- if(feature=="Pathways") setsfile <- file.path(GAlist$dirs["gsets"],"reactome2rsids.rds")
- if(feature=="GO") setsfile <- file.path(GAlist$dirs["gsets"],"go2rsids.rds")
- if(feature=="ProteinComplexes") setsfile <- file.path(GAlist$dirs["gsets"],"string2rsids.rds")
- if(feature=="ChemicalComplexes") setsfile <- file.path(GAlist$dirs["gsets"],"stitch2rsids.rds")
- if(feature=="DrugGenes") setsfile <- file.path(GAlist$dirs["gsets"],"drug2ensg.rds")
- if(feature=="DrugComplexes") setsfile <- file.path(GAlist$dirs["gsets"],"drug2string2ensg.rds")
+ if(feature=="Genesplus") setsfile <- .set_file(GAlist, "ensg2rsids.rds")
+ if(feature=="Genes") setsfile <- .set_file(GAlist, "ensg2rsids_10kb.rds")
+ if(feature=="Entrez Genes") setsfile <- .set_file(GAlist, "eg2rsids_10kb.rds")
+ if(feature=="Gene Symbol") setsfile <- .set_file(GAlist, "sym2rsids_10kb.rds")
+ if(feature=="Proteins") setsfile <- .set_file(GAlist, "ensp2rsids_10kb.rds")
+ if(feature=="Pathways") setsfile <- .set_file(GAlist, "reactome2rsids.rds")
+ if(feature=="GO") setsfile <- .set_file(GAlist, "go2rsids.rds")
+ if(feature=="ProteinComplexes") setsfile <- .set_file(GAlist, "string2rsids.rds")
+ if(feature=="ChemicalComplexes") setsfile <- .set_file(GAlist, "stitch2rsids.rds")
+ if(feature=="DrugGenes") setsfile <- .set_file(GAlist, "drug2ensg.rds")
+ if(feature=="DrugComplexes") setsfile <- .set_file(GAlist, "drug2string2ensg.rds")
  if(feature %in% c("DrugGenes", "DrugComplexes")) {
   marker_file <- sub("ensg\\.rds$", "rsids.rds", setsfile)
   if(file.exists(marker_file)) setsfile <- marker_file
@@ -354,7 +375,7 @@ getMarkerSets <- function(GAlist = NULL, feature = NULL, featureID = NULL,
   sets <- split( markers$rsids, f=as.factor(markers$chr) )
  }
  if(feature=="KEGG") {
-  msets <- readRDS(file.path(GAlist$dirs["gsets"],"ensg2rsids.rds"))
+  msets <- readRDS(.set_file(GAlist, "ensg2rsids.rds"))
   #msigdb <- msigdbr(species = "human", category = "C2", subcategory = "CP:KEGG")
   if ("collection" %in% names(formals(msigdbr))) {
    msigdb <- msigdbr( species = "human", collection = "C2",
@@ -376,14 +397,14 @@ getMarkerSets <- function(GAlist = NULL, feature = NULL, featureID = NULL,
  }
  if(feature%in%c("Regulatory Categories","Regulatory Regions","Promoter", "Enhancer","OCR",
                  "TF", "CTCF")) {
-  if(feature=="Regulatory Categories") setsfile <- file.path(GAlist$dirs["gsets"], "reg2rsids.rds")
-  if(feature=="Regulatory Regions") setsfile <- file.path(GAlist$dirs["gsets"], "ensr2rsids.rds")
+  if(feature=="Regulatory Categories") setsfile <- .set_file(GAlist, "reg2rsids.rds")
+  if(feature=="Regulatory Regions") setsfile <- .set_file(GAlist, "ensr2rsids.rds")
 
   sets <- readRDS(file=setsfile)
  }
 
  if(feature%in%c("sift","polyphen","loeuf", "cadd")) {
-  rs2vep <- readRDS(file.path(GAlist$dirs["gsets"],"rs2vep.rds"))
+  rs2vep <- readRDS(.set_file(GAlist, "rs2vep.rds"))
   if(length(feature)==1) sets <- setNames(rs2vep[,feature], rownames(rs2vep))
   if(length(feature)>1) sets <- rs2vep[,feature, drop=FALSE]
   sets <- na.omit(sets)
@@ -422,7 +443,7 @@ getMarkerSets <- function(GAlist = NULL, feature = NULL, featureID = NULL,
 #' @export
 getFeatureDB <- function(GAlist=GAlist, feature=NULL, featureID=NULL, format="list") {
  if(feature=="Drug Gene Interactions") {
-  eg2ensg <- readRDS(file.path(GAlist$dirs["gsets"],"eg2ensg.rds"))
+  eg2ensg <- readRDS(.set_file(GAlist, "eg2ensg.rds"))
   egs <- rep(names(eg2ensg),times=sapply(eg2ensg,length))
   ensg <- unlist(eg2ensg, use.names=FALSE)
   df1 <- data.frame(entrez_id=egs,ENSG=ensg)
@@ -1119,7 +1140,7 @@ getDISEASES <- function(GAlist = NULL, ensg = NULL, ensp = NULL, what = "Integra
  if (what == "Textmining") file <- "human_disease_textmining_filtered.tsv.gz"
 
  # Read the disease data file
- df <- fread(file.path(GAlist$dirs["gsets"], file), data.table = FALSE)
+ df <- fread(.set_file(GAlist, file), data.table = FALSE)
  colnames(df) <- c("ensp", "sym", "DOID", "Disease", "Score")  # Ensure proper column names
 
  # Filter by protein IDs (ENSP), if provided
@@ -1468,8 +1489,8 @@ addAnnotationDB <- function(df = NULL, ensg = NULL, ensr = NULL, feature="Genes"
                             hyperlinkEXCEL = FALSE) {
 
  # Load annotation data
- if(feature=="Genes") annotation <- readRDS(file.path(GAlist$dirs["gsets"], "genesplus_annotation.rds"))
- if(feature=="Regulatory") annotation <- readRDS(file.path(GAlist$dirs["gsets"], "regulatory_annotation.rds"))
+ if(feature=="Genes") annotation <- readRDS(.set_file(GAlist, "genesplus_annotation.rds"))
+ if(feature=="Regulatory") annotation <- readRDS(.set_file(GAlist, "regulatory_annotation.rds"))
 
  # Process data frame
  if (!is.null(df)) {

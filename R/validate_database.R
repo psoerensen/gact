@@ -24,6 +24,7 @@ validateDB <- function(GAlist, checksums = FALSE) {
   add <- function(component, message, severity = "error") {
     issues[nrow(issues) + 1L, ] <<- list(severity, component, message)
   }
+  tryCatch(.check_selection(GAlist, checksums), error=function(e) add("selection",conditionMessage(e)))
   build <- tryCatch(.gact_catalog_build(GAlist), error = function(e) {
     add("assembly", conditionMessage(e))
     NULL

@@ -27,6 +27,12 @@ inventories](https://psoerensen.github.io/gact/guide/inventory.html) ·
 reference](https://psoerensen.github.io/gact/guide/reference.html) · [AI
 assistant](help.html) · [Release history](NEWS.md)
 
+gact keeps a persistent genomic and biological data lake. The original
+folders under `hsa.GRCh38.0.0.1` stay in place. Each resource can have
+several retained releases. GAlist records which compatible releases to use.
+See the [installation guide](inst/examples/installation.md) and
+[local example](inst/examples/resource-versions.R) for selection and replay.
+
 ## Install
 
 Source installation requires a C++17 toolchain and zlib headers. On

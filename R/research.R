@@ -118,6 +118,8 @@ registerResearchDB <- function(reference, collection, directory, panels, banks,
 
 .research_banks <- function(ga) {
   for (bank in ga$research$banks) ga <- registerMembershipDB(ga, bank)
+  if (is.null(ga$research))
+    for (bank in ga$sets_metadata$banks) ga <- registerMembershipDB(ga, bank)
   ga
 }
 
@@ -134,8 +136,17 @@ openResearchDB <- function(directory, checksums = FALSE) {
   if (!check$ok) stop(paste(check$issues$message, collapse = "\n"))
   ga <- .research_banks(ga)
   versions <- .annotation_versions(ga)
+  selected <- grep("^annotation/",names(ga$metadata$selected),value=TRUE)
+  if(!all(sub("^annotation/","",selected)%in%versions$name))
+    stop("Missing selected annotation.")
   if (!is.null(versions)) {
-    for (paths in split(versions$directory, versions$name)) {
+    for (k in unique(versions$name)) {
+      paths <- versions$directory[versions$name==k]
+      chosen <- ga$metadata$selected[[paste0("annotation/",k)]]
+      if (length(chosen)) {
+        paths <- paths[basename(paths)==chosen]
+        if (length(paths)!=1L) stop("Missing selected annotation: ",k)
+      } else if (isTRUE(ga$metadata$pinned)) next
       if (length(paths) == 1L) ga <- registerAnnotationDB(ga, paths)
       else message("Choose a version with registerAnnotationDB() for ", basename(dirname(paths[1L])))
     }
@@ -144,6 +155,9 @@ openResearchDB <- function(directory, checksums = FALSE) {
 }
 
 .check_shared <- function(GAlist, append = FALSE) {
+  if (is.list(GAlist) && isTRUE(GAlist$metadata$pinned)) stop("Pinned analysis is read-only.")
+  if (!append && is.list(GAlist) && length(GAlist$metadata$selected))
+    stop("Prepare a separate version. Selected resources are read-only.")
   if (append && isTRUE(GAlist$research$local)) {
     if (!validateDB(GAlist)$ok) stop("Check installed resources before appending studies.")
     return(invisible(NULL))

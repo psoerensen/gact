@@ -11,7 +11,11 @@ gact(
   dbdir = NULL,
   timeout = 3000,
   workers = 1L,
-  hardlink = FALSE
+  hardlink = FALSE,
+  resource = NULL,
+  release = NULL,
+  source = NULL,
+  retain = FALSE
 )
 }
 \arguments{
@@ -25,10 +29,18 @@ Omit for \code{task = "createSets"} with an existing descriptor.}
 \item{task}{\code{"download"} installs a published release. \code{"build"} creates a
 new release with marker and annotation sets. \code{"createSets"} builds sets
 in an existing GAlist. Use "install" with GAlist set to a trusted
-prepared GRCh38 linked release directory, or "open" to reopen.}
+prepared GRCh38 linked release directory, or "open" to reopen.
+Use "select" to register or switch a compatible resource on an opened
+database. Use "pin" to save the selection and "open" with GAlist set
+to the trusted descriptor path for replay.}
 
 \item{hardlink}{Use same-filesystem links for immutable numerical payloads
 during installation. Keep both copies immutable. Defaults to FALSE.}
+
+\item{resource}{For task "select", a resource name from inventoryDB.}
+\item{release}{Explicit resource release, or a new analysis name for task "pin".}
+\item{source}{Optional prepared local input for a new release. Omit to switch back.}
+\item{retain}{For "pin", retain the appendable GWAS collection for exact restart.}
 
 \item{dbdir}{The directory where the database should be stored, by default the current working directory.}
 
@@ -38,7 +50,7 @@ during installation. Keep both copies immutable. Defaults to FALSE.}
 lookup preparation in a GRCh38 build. Defaults to 1.}
 }
 \value{
-A list providing information and infrastructure of the gact database.
+A GAlist, or the saved descriptor path for task "pin".
 }
 \description{
 The \code{gact} function is designed for establishing and populating a comprehensive

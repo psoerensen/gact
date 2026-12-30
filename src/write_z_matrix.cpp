@@ -839,6 +839,7 @@ extern "C" SEXP gact_gwas_liftover_index(SEXP, SEXP);
 extern "C" SEXP gact_gwas_stage(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern "C" SEXP gact_gwas_preview(SEXP, SEXP, SEXP);
 extern "C" SEXP gact_gwas_lock(SEXP);
+extern "C" SEXP gact_private_file(SEXP);
 extern "C" SEXP gact_gwas_unlock(SEXP);
 extern "C" SEXP gact_gwas_sync(SEXP, SEXP);
 
@@ -863,6 +864,7 @@ const R_CallMethodDef calls[] = {
     {"C_gact_gwas_stage", reinterpret_cast<DL_FUNC>(&gact_gwas_stage), 9},
     {"C_gact_gwas_preview", reinterpret_cast<DL_FUNC>(&gact_gwas_preview), 3},
     {"C_gact_gwas_lock", reinterpret_cast<DL_FUNC>(&gact_gwas_lock), 1},
+    {"C_gact_private_file", reinterpret_cast<DL_FUNC>(&gact_private_file), 1},
     {"C_gact_gwas_unlock", reinterpret_cast<DL_FUNC>(&gact_gwas_unlock), 1},
     {"C_gact_gwas_sync", reinterpret_cast<DL_FUNC>(&gact_gwas_sync), 2},
     {nullptr, nullptr, 0}

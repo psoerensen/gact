@@ -7,7 +7,7 @@
 
 .gtex_get <- function(ga, resource, tissue, rsids, ensg, format, partition) {
   info <- ga$gtex
-  if (!identical(info$release,"v10")) stop("Open a prepared GTEx v10 release.")
+  if (!identical(info$format %||% info$release,"v10")) stop("Open a prepared GTEx v10 release.")
   if (!is.null(rsids) && !resource %in% c("variants","eGenes","significant_eGenes","eQTL","sQTL"))
     stop("Select a resource with variants to filter rsids.")
   if (!is.null(ensg) && !resource %in% c("expression","qvalue","eGenes","significant_eGenes","eQTL","sQTL"))

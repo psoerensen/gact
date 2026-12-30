@@ -1,6 +1,7 @@
 # Optional evidence on the existing linked study axis. The saved descriptor
 # and the physical Z matrix remain authoritative for identities and columns.
 .study_root <- function(ga) {
+  if (length(ga$research$science)) return(ga$research$science)
   if (is.null(ga$research) || is.null(ga$dbdir)) return(NULL)
   d <- file.path(if (isTRUE(ga$research$local)) ga$dirs[["gstat"]] else ga$dbdir,"science","v1")
   if (dir.exists(d)) d

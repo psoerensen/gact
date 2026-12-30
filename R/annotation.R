@@ -37,6 +37,7 @@ ingestAnnotation <- function(GAlist, file, name, entity, identifier, type,
                              directory = .annotation_root(GAlist),
                              axis = NULL, entities = NULL,
                              coverage = c("complete", "zero"), memory_mb = 1024) {
+  if(isTRUE(GAlist$metadata$pinned)) stop("Pinned analysis is read-only.")
   type <- match.arg(type, c("quantitative","binary","categorical","network","molecular"))
   coverage <- match.arg(coverage)
   variant <- identical(entity, "variant")
@@ -117,10 +118,10 @@ ingestAnnotation <- function(GAlist, file, name, entity, identifier, type,
                     protein = "ensp2ensg", transcript = "ensg2enst",
                     pathway = "reactome2ensg", ontology = "go", drug = "drug2ensg",
                     stop("Supply ordered source IDs for this entity."))
-      links <- file.path(GAlist$dirs[["gsets"]], paste0(key, ".rds"))
+      links <- .set_file(GAlist, paste0(key, ".rds"))
       map <- readRDS(links)
       axis <- if (entity == "transcript") unique(unlist(map, use.names = FALSE)) else names(map)
-      if (entity != "regulatory") links <- c(links, file.path(GAlist$dirs[["gsets"]], "ensg2rsids.rds"))
+      if (entity != "regulatory") links <- c(links, .set_file(GAlist, "ensg2rsids.rds"))
     }
     if (!.gact_ids(axis)) stop("Ambiguous entity axis.")
     rows <- data.table::chmatch(ids, axis)
@@ -149,7 +150,7 @@ ingestAnnotation <- function(GAlist, file, name, entity, identifier, type,
     data.table::fwrite(entities, file.path(tmp,"entities.tsv"), sep = "\t")
     data.table::fwrite(markers[order(unique(rows)), ], file.path(tmp,"markers.tsv"), sep = "\t")
     if ("gsets" %in% names(GAlist$dirs)) {
-      maps <- file.path(GAlist$dirs[["gsets"]], c("ensg2enst.rds","ensg2rsids.rds"))
+      maps <- .set_file(GAlist, c("ensg2enst.rds","ensg2rsids.rds"))
       if (all(file.exists(maps))) {
         links <- maps
         relation <- .annotation_relations(GAlist, "molecular", entities$phenotype,
@@ -243,8 +244,12 @@ registerAnnotationDB <- function(GAlist, directory) {
     bank <- GAlist$memberships[[meta$relation$bank]]
     stopifnot(identical(membershipInfo(bank)$identity, meta$relation$identity))
   }
-  for (i in seq_along(meta$links))
-    stopifnot(identical(.packed_ld_hash(meta$links[[i]]), meta$mappings[[i]]))
+  for (i in seq_along(meta$links)) {
+    path <- meta$links[[i]]
+    if (!identical(.packed_ld_hash(path),meta$mappings[[i]]) ||
+        !identical(.packed_ld_hash(.set_file(GAlist,basename(path))),meta$mappings[[i]]))
+      stop("Incompatible annotation mapping for ",k,": ",basename(path))
+  }
   bank <- file.path(directory, "bank")
   if (a$type == "molecular") {
     GAlist <- registerMolecularDB(GAlist, bank)

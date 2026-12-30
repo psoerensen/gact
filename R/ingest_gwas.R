@@ -60,7 +60,8 @@ ingestGWAS <- function(GAlist, selection, workers = 1L, import = TRUE,
     descriptor_stamp <- .gact_gwas_stamp(descriptor)
     GAlist <- readRDS(descriptor)
   }
-  if (is.list(GAlist) && !isTRUE(GAlist$research$local)) .check_shared(GAlist)
+  if (is.list(GAlist) && (!isTRUE(GAlist$research$local)||isTRUE(GAlist$metadata$pinned)))
+    .check_shared(GAlist,append=TRUE)
   if (!is.list(GAlist) || length(GAlist$dirs[["gstat"]]) != 1L)
     stop("Supply a GAlist database descriptor")
   database <- dirname(normalizePath(GAlist$dirs[["gstat"]], winslash = "/", mustWork = TRUE))
@@ -73,6 +74,8 @@ ingestGWAS <- function(GAlist, selection, workers = 1L, import = TRUE,
   if (.gact_recover_gwas(GAlist$dirs[["gstat"]], import)) descriptor_loaded <- FALSE
   if (!descriptor_loaded) descriptor_stamp <- .gact_gwas_stamp(descriptor)
   current <- if (descriptor_loaded) GAlist else readRDS(descriptor)
+  if(isTRUE(current$metadata$pinned)||!identical(current$metadata$selected,GAlist$metadata$selected))
+    stop("Pinned or changed resource selection. Reopen the current database.")
   if (!identical(normalizePath(current$dirs[["gstat"]], winslash = "/", mustWork = TRUE),
                  normalizePath(GAlist$dirs[["gstat"]], winslash = "/", mustWork = TRUE)))
     stop("descriptor belongs to a different database")

@@ -33,6 +33,84 @@
 <main id="content" class="shell guide"><article>
 <h1>Database</h1>
 <p>A gact database brings study summaries, markers and annotations together under a versioned assembly. Its <code>GAlist</code> descriptor records the resource paths.</p>
+<h2 id="choose-a-resource-release">Choose a resource release</h2>
+<p>The package version identifies the software. The directory version identifies the database structure and reference. Keep the assembly and ordered marker and allele backbone fixed. A Reactome update stays in the same data lake. Each GAlist names a combination of resources. An analysis also needs the original studies, preparation evidence, model, software and seeds.</p>
+<p>With gact 0.0.0.10, run the following in a writable installation. Replace the example release and paths with a verified release and its local files. The Reactome directory must contain <code>Ensembl2Reactome.txt</code> and <code>ReactomePathways.txt</code>. For a fully local two-marker demonstration run <code>Rscript --vanilla resource-versions.R</code> from the package examples directory with digest installed.</p>
+<pre class="r"><code>library(gact)
+ga &lt;- gact(task=&quot;open&quot;, dbdir=parent, version=&quot;hsa.GRCh38.0.0.1&quot;)
+versions &lt;- inventoryDB(ga, counts=FALSE)$versions
+print(versions)
+print(subset(versions, selected))
+ga &lt;- downloadDB(ga, &quot;reactome&quot;, release=&quot;r91&quot;, resources=files, sha256=hashes)
+ga &lt;- gact(ga, task=&quot;select&quot;, resource=&quot;Reactome&quot;, release=&quot;r91&quot;,
+           source=file.path(ga$dirs[[&quot;reactome&quot;]], &quot;r91&quot;))
+getFeatureSets(ga, &quot;Pathways&quot;)
+pin &lt;- gact(ga, task=&quot;pin&quot;, release=&quot;run01&quot;)
+identity &lt;- digest::digest(file=pin, algo=&quot;sha256&quot;)
+ga &lt;- gact(ga, task=&quot;select&quot;, resource=&quot;Reactome&quot;, release=&quot;legacy&quot;)
+original &lt;- gact(task=&quot;open&quot;, GAlist=pin)</code></pre>
+<p>Supply one expected SHA-256 per local file or HTTPS URL. Staging leaves the default unchanged. Selection prepares the affected maps, validates them and replaces the descriptor under the writer lock. Omit <code>source</code> to reuse an existing release. The initial fixed files keep their names and appear as <code>legacy</code>. A failed publication can leave an unselected directory. Inspect it and use a fresh release label for retries. Reopen after another writer commits. Never edit retained files in place.</p>
+<pre class="r"><code>ingestAnnotation(ga, &quot;scores.tsv&quot;, &quot;Scores&quot;, &quot;variant&quot;, &quot;rsid&quot;,
+                 &quot;quantitative&quot;, version=&quot;one&quot;)
+ga &lt;- gact(ga, task=&quot;select&quot;, resource=&quot;annotation/Scores&quot;, release=&quot;one&quot;)
+ga &lt;- ingestGWAS(ga, selection=accession, recipe_dir=recipes, storage=&quot;z&quot;)</code></pre>
+<p>Use a verified recipe and a new accession. Select an annotation explicitly before adding another release of the same name. A single annotation is available on open for backward compatibility. Multiple unselected releases require a choice. No filename or date determines the latest release.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Resource key</th>
+<th>Supply for first selection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reactome</td>
+<td>Staged source directory or prepared pathway-to-gene RDS</td>
+</tr>
+<tr>
+<td>GO, STRING, STITCH</td>
+<td>Named lists of gene IDs in RDS format for sets and marker projections</td>
+</tr>
+<tr>
+<td>Ensembl, Genes</td>
+<td>Gene-to-transcript or Genesplus gene-to-marker RDS with compatible axes</td>
+</tr>
+<tr>
+<td>network/STRING, network/STITCH</td>
+<td>Local scored links under string or stitch with mapped protein IDs</td>
+</tr>
+<tr>
+<td>annotation/Scores</td>
+<td>Omit source after ingestAnnotation, including for signed molecular releases</td>
+</tr>
+<tr>
+<td>GTEx</td>
+<td>Omit source after prepareGTEx with a v10-compatible release label</td>
+</tr>
+<tr>
+<td>LD/EUR</td>
+<td>Omit source for an already registered sparse panel with the same ordered markers and alleles</td>
+</tr>
+<tr>
+<td>packed/X/1</td>
+<td>Complete native population X chromosome 1 directory under marker</td>
+</tr>
+<tr>
+<td>field/quality</td>
+<td>Sealed field directory under gstat with fields.tsv, axis.tsv and the existing f64 payload</td>
+</tr>
+<tr>
+<td>latent/H2</td>
+<td>Compatible H2 RDS under reference with matching gene order and layers</td>
+</tr>
+</tbody>
+</table></div>
+<p>A gene mapping that would invalidate derived sets or prepared GTEx requires coordinated preparation. Keep the current combination until its dependencies are compatible. A new assembly or incompatible allele axis needs a separate reference. Keep region definitions aligned with their registered panels.</p>
+<p>A pin saves a descriptor under <code>results</code>. Store its path and SHA-256 with the specification. Ordinary pins reject a changed Z matrix after append. For an exact restart across an append, pin <strong>before</strong> ingestion with <code>retain=TRUE</code>. Budget space for Z, the study axis and inventory. Immutable matrix inputs use hard links and require independent backup. Old GWAS digests in the inventory describe history. Use the retained pin to replay the previous collection.</p>
+<pre class="r"><code>spec$resources$database &lt;- pin
+spec$resources$identity &lt;- identity
+gminer::gminer(spec=spec, action=&quot;plan&quot;)</code></pre>
+<p>Use the compatible gminer wrapper with a registered GWAS specification. A changed descriptor requires a new analysis output directory.</p>
 <h2 id="open-a-database">Open a database</h2>
 <p>Supply the parent and exact version directory name. Set <code>RESEARCH_DB</code> to the full path of the installed version before starting R.</p>
 <pre class="r"><code>library(gact)

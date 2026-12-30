@@ -404,22 +404,11 @@ createFunctionalSets <- function(GAlist,
  } else {
   message("\U0001f4d6 Reading Reactome mappings")
 
-  reactome <- data.table::fread(reac_map_file, data.table = FALSE, header = FALSE)
-  reactome <- reactome[grep("R-HSA", reactome[[2]]), ]
-  reac2ensg <- split(reactome[[1]], f = reactome[[2]])
-  ensg2reac <- split(reactome[[2]], f = reactome[[1]])
-
-  # Pathway names
-  pathway <- data.table::fread(reac_name_file, data.table = FALSE, header = FALSE)
-  pathway <- pathway[grep("R-HSA", pathway[[1]]), ]
-  reac2names <- pathway[[2]]
-  names(reac2names) <- pathway[[1]]
-
-  saveRDS(reac2ensg,  out_reac2ensg)
-  saveRDS(ensg2reac,  out_ensg2reac)
-  saveRDS(reac2names, out_reac2names)
-
-  message("\u2705 Reactome sets saved: ", length(reac2ensg), " pathways.")
+  maps <- .reactome_maps(reac_map_file,reac_name_file)
+  saveRDS(maps$genes, out_reac2ensg)
+  saveRDS(maps$reverse, out_ensg2reac)
+  saveRDS(maps$labels, out_reac2names)
+  message("\u2705 Reactome sets saved: ", length(maps$genes), " pathways.")
  }
 
  # ------------------------------------------------------------
@@ -429,6 +418,16 @@ createFunctionalSets <- function(GAlist,
  GAlist
 }
 
+
+.reactome_maps <- function(reac_map_file,reac_name_file) {
+  reactome <- data.table::fread(reac_map_file, data.table = FALSE, header = FALSE)
+  reactome <- reactome[grep("R-HSA", reactome[[2]]), ,drop=FALSE]
+  pathway <- data.table::fread(reac_name_file, data.table = FALSE, header = FALSE)
+  pathway <- pathway[grep("R-HSA", pathway[[1]]), ,drop=FALSE]
+  list(genes=split(reactome[[1]],reactome[[2]]),
+       reverse=split(reactome[[2]],reactome[[1]]),
+       labels=stats::setNames(pathway[[2]],pathway[[1]]))
+}
 
 #' Create drug–gene and ATC mapping sets
 #'

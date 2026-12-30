@@ -133,11 +133,14 @@
 #'   Expression and identifier catalogues always cover the full source.
 #' @return Updated descriptor with gtex inventory and registered memberships.
 #' @export
-prepareGTEx <- function(GAlist, tissues = NULL) {
+#' @param release Directory name of the v10-compatible preparation.
+prepareGTEx <- function(GAlist, tissues = NULL, release="v10") {
+  if(isTRUE(GAlist$metadata$pinned)) stop("Pinned analysis is read-only.")
   ga <- GAlist
   stopifnot(identical(.gact_catalog_build(ga),"GRCh38"), length(ga$rsids)>0,
             requireNamespace("nanoparquet", quietly = TRUE), requireNamespace("Matrix", quietly = TRUE))
-  root <- file.path(ga$dbdir,"gtex","v10")
+  stopifnot(length(release)==1L,grepl("^[[:alnum:]][[:alnum:]_.-]*$",release))
+  root <- file.path(ga$dbdir,"gtex",release)
   dest <- file.path(root,"prepared")
   if (dir.exists(dest)) stop("GTEx v10 is already prepared. Reopen the database.")
   manifest <- .gtex_manifest(root)
@@ -157,7 +160,7 @@ prepareGTEx <- function(GAlist, tissues = NULL) {
   for (k in names(files)) catalog[[k]] <- catalog$tissue %in% names(files[[k]])
   .gtex_input(tmp, "tissues", catalog)
   message("Mapping GENCODE 39")
-  map <- readRDS(file.path(ga$dirs[["gsets"]],"ensg2enst.rds"))
+  map <- readRDS(.set_file(ga,"ensg2enst.rds"))
   tx <- data.table::fread(source[["transcripts"]], header = FALSE, select = c(1L,5L),
                           sep = "\t", data.table = FALSE)
   names(tx) <- c("gene_id","transcript_id")
@@ -207,17 +210,30 @@ prepareGTEx <- function(GAlist, tissues = NULL) {
     genes=c(nrow(expression),vapply(parts,"[[",integer(1),"genes")),
     phenotypes=c(nrow(expression),vapply(parts,"[[",integer(1),"phenotypes")),
     tissues=c(length(labels),lengths(files))))
+  saveRDS(.gtex_axis(ga),file.path(tmp,"axis.rds"))
   paths <- list.files(tmp, recursive=TRUE)
   hashes <- vapply(file.path(tmp,paths),.packed_ld_hash,"",USE.NAMES=FALSE)
   .gtex_input(tmp,"checksums",data.frame(file=paths,sha256=hashes))
   writeLines(.packed_ld_hash(file.path(tmp,"checksums.tsv")),file.path(tmp,"seal"))
   stopifnot(!dir.exists(dest),file.rename(tmp,dest))
+  ga$metadata$selected$GTEx <- release
   .gtex_register(ga,TRUE)
 }
 
+.gtex_axis <- function(ga) {
+  list(format="GTEx10",assembly=ga$assembly,markers=.membership_hash(ga$rsids),
+       alleles=.packed_ld_hash(file.path(ga$dirs[["marker"]],"cpra.txt.gz")),
+       genes=.packed_ld_hash(.set_file(ga,"ensg2enst.rds")))
+}
+
 .gtex_register <- function(ga, checksums) {
-  path <- file.path(ga$dbdir,"gtex","v10","prepared")
-  if (!dir.exists(path)) return(ga)
+  if(isTRUE(ga$metadata$pinned)&&is.null(ga$metadata$selected$GTEx)) return(ga)
+  release <- .selected(ga,"GTEx","v10")
+  path <- file.path(ga$dbdir,"gtex",release,"prepared")
+  if (!dir.exists(path)) {
+    if(length(ga$metadata$selected$GTEx)) stop("Missing selected GTEx release.")
+    return(ga)
+  }
   read <- function(k) data.table::fread(file.path(path,paste0(k,".tsv")),
                                         sep="\t",data.table=FALSE,na.strings="NA",integer64="double")
   stopifnot(identical(readLines(file.path(path,"seal")), .packed_ld_hash(file.path(path,"checksums.tsv"))))
@@ -232,7 +248,7 @@ prepareGTEx <- function(GAlist, tissues = NULL) {
     ga <- registerMembershipDB(ga,file.path(path,k))
   for (k in c("GTEx10_TPM","GTEx10_eGene","GTEx10_tested"))
     ga <- registerAnnotationDB(ga,file.path(path,"annotations",k,"v10"))
-  ga$gtex <- list(release="v10",directory=path,tissues=read("tissues"),summary=read("summary"),
+  ga$gtex <- list(release=release,format="v10",directory=path,tissues=read("tissues"),summary=read("summary"),
     coverage=read("coverage"), partitions=read("partitions"), sources=sources, stamp=stamp,
     identifiers=lapply(c(genes="genes",transcripts="transcripts"),function(k) table(read(k)$status)),
     hashes=stats::setNames(hashes$sha256,hashes$file),

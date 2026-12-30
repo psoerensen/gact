@@ -24,8 +24,15 @@
 #'   new release with marker and annotation sets. `"createSets"` builds sets
 #'   in an existing GAlist. Use "install" with GAlist set to a trusted
 #'   prepared GRCh38 linked release directory, or "open" to reopen.
+#'   Use "select" to register or switch a compatible resource on an opened
+#'   database. Use "pin" to save the selection and "open" with GAlist set
+#'   to the trusted descriptor path for replay.
 #' @param hardlink Use same-filesystem links for immutable numerical payloads
 #'   during installation. Keep both copies immutable. Defaults to FALSE.
+#' @param resource For task "select", a resource name from inventoryDB.
+#' @param release Explicit resource release, or a new analysis name for task "pin".
+#' @param source Optional prepared local input for a new release. Omit to switch back.
+#' @param retain For "pin", retain the appendable GWAS collection for exact restart.
 #' @param dbdir The directory where the database should be stored, by default the current working directory.
 #' @param timeout Download timeout in seconds for the published release.
 #' @param workers Number of chromosomes to process concurrently for gnomAD
@@ -46,7 +53,7 @@
 #'   come from the published annotation bundle. Both builds save their GAlist
 #'   in the new version directory and report the final marker count and path.
 #'
-#' @return A list providing information and infrastructure of the gact database.
+#' @return A GAlist, or the saved descriptor path for task "pin".
 #'
 #' @import data.table
 #'
@@ -60,10 +67,23 @@
 #' @export
 #'
 gact <- function(GAlist=NULL, version=NULL, task="download",
-                 dbdir=NULL, timeout=3000, workers=1L, hardlink=FALSE) {
+                 dbdir=NULL, timeout=3000, workers=1L, hardlink=FALSE,
+                 resource=NULL, release=NULL, source=NULL, retain=FALSE) {
 
  if (is.null(dbdir)) dbdir <- getwd()
- task <- match.arg(task, c("download", "build", "createSets", "install", "open"))
+ task <- match.arg(task, c("download", "build", "createSets", "install", "open","select","pin"))
+ if (task %in% c("select","pin"))
+   return(.gact_select(GAlist,task,resource,release,source,retain))
+ if (task=="open" && is.character(GAlist) && length(GAlist)==1L) {
+   path <- normalizePath(GAlist,winslash="/",mustWork=TRUE)
+   stamp <- .gact_gwas_stamp(path)
+   ga <- readRDS(path)
+   stopifnot(identical(stamp,.gact_gwas_stamp(path)))
+   if (!isTRUE(ga$metadata$pinned) && !isTRUE(ga$metadata$linked) &&
+       identical(path,file.path(ga$dbdir,paste0("GAlist_",ga$version,".rds"))))
+     attr(ga,"descriptor_stamp") <- stamp
+   return(.open_gact_resources(ga,FALSE))
+ }
  if (task == "createSets") {
   if (!is.list(GAlist) || is.null(GAlist$dirs))
    stop("Supply an existing GAlist for task = 'createSets'.")
@@ -102,7 +122,11 @@ gact <- function(GAlist=NULL, version=NULL, task="download",
  }
  if (task == "open" && !isTRUE(version_metadata$linked)) {
   root <- normalizePath(file.path(dbdir, version), winslash="/", mustWork=TRUE)
-  ga <- readRDS(file.path(root, paste0("GAlist_", version, ".rds")))
+  descriptor <- file.path(root, paste0("GAlist_", version, ".rds"))
+  stamp <- .gact_gwas_stamp(descriptor)
+  ga <- readRDS(descriptor)
+  stopifnot(identical(stamp,.gact_gwas_stamp(descriptor)))
+  attr(ga,"descriptor_stamp") <- stamp
   if (!identical(ga$version, version) ||
       !identical(normalizePath(ga$dbdir, winslash="/", mustWork=TRUE), root))
    stop("Descriptor does not belong to this database.")

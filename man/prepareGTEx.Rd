@@ -4,13 +4,15 @@
 \alias{prepareGTEx}
 \title{Prepare the public GTEx v10 annotation release}
 \usage{
-prepareGTEx(GAlist, tissues = NULL)
+prepareGTEx(GAlist, tissues = NULL, release = "v10")
 }
 \arguments{
 \item{GAlist}{Open GRCh38 research database.}
 
 \item{tissues}{Optional source IDs for a subset of QTL tissues.
 Expression and identifier catalogues always cover the full source.}
+
+\item{release}{Directory name of the v10-compatible preparation.}
 }
 \value{
 Updated descriptor with gtex inventory and registered memberships.

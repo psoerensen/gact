@@ -218,6 +218,8 @@
   on.exit(.gact_restore_gwas_transaction(stage), add = TRUE, after = FALSE)
   temp_rds <- tempfile(".gact-descriptor-", tmpdir = dirname(descriptor))
   current <- if (identical(descriptor_stamp, .gact_gwas_stamp(descriptor))) ga else readRDS(descriptor)
+  if (!identical(ga$metadata$selected,current$metadata$selected))
+    stop("Resource selection changed during ingestion. Reopen the database.")
   if (!identical(current$study, ga$study) || !identical(current$dirs, ga$dirs) ||
       !identical(current$rsids, ga$rsids)) stop("Database changed while studies were staging. Retry the batch")
   ids <- as.character(current$study$id)
@@ -291,6 +293,8 @@
   if (!is.null(matrix) && file.exists(matrix) && !dir.exists(matrix))
     stop("The Z matrix path must be a directory")
   if (!is.null(matrix) && dir.exists(matrix)) {
+    .Call(C_gact_private_file,file.path(matrix,"z.f64.bin"))
+    current <- .remember_axis(current,matrix)
     bytes <- file.size(file.path(matrix, "z.f64.bin"))
     if (is.na(bytes) || !file.copy(file.path(matrix, "studies.tsv"), file.path(stage, "previous-studies.tsv")))
       stop("Cannot back up the existing Z matrix")
@@ -625,6 +629,8 @@ updateStatDB <- function(GAlist=NULL,
  on.exit(.gact_restore_gwas_transaction(stage), add = TRUE, after = FALSE)
  .gact_assert_study_snapshot(file_stat_information, as.character(previous_study$id), previous_study)
  descriptor <- .gact_check_saved_studies(descriptor, gstat_dir, previous_study, last)
+ if (length(descriptor) && !identical(readRDS(descriptor)$metadata$selected,GAlist$metadata$selected))
+   stop("Resource selection changed. Reopen the database.")
 
  recipe_path <- qc_path <- NULL
  if (writeStatDB) {
@@ -672,7 +678,8 @@ updateStatDB <- function(GAlist=NULL,
   GAlist <- .installed_append(GAlist, FALSE)
   if (length(descriptor)) {
    saved <- GAlist
-   if (isTRUE(saved$research$local))
+   attr(saved,"descriptor_stamp") <- NULL
+   if (isTRUE(saved$research$local)||length(saved$metadata$selected))
      saved[c("memberships","annotations","molecular","gtex")] <- NULL
    saveRDS(saved, staged_descriptor, compress = FALSE)
    .publish_gwas_import_file(staged_descriptor, descriptor, replace = TRUE)

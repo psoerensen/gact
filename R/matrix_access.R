@@ -33,7 +33,14 @@ openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024,field="z")
   if(!all(required%in%getNamespaceExports("gbase")))stop("Update gbase to an installed build with indexed-matrix support.",call.=FALSE)
   memory_mb<-.gact_positive(memory_mb,"memory_mb");directory<-.gact_matrix_directory(GAlist,matrix_dir)
   paths<-file.path(directory,c("z.f64.bin","studies.tsv","markers.tsv"))
-  if(!identical(field,"z")){
+  extra <- if(is.character(field)&&length(field)==1L&&!is.na(field)&&field!="z")
+    GAlist$fieldAlternatives[[field]][[.selected(GAlist,paste0("field/",field))]]
+  if(isTRUE(extra$baseline)) extra <- NULL
+  if(!is.null(extra)) {
+    if(!is.null(matrix_dir)) stop("Use the registered matrix.")
+    .check_field_axis(GAlist,extra)
+    paths[1:2] <- extra$paths[1:2]
+  } else if(!identical(field,"z")){
     if(!is.null(matrix_dir)||!is.character(field)||length(field)!=1L||
        !grepl("^[a-z][a-z0-9_]*$",field)) stop("Use a registered field and GAlist.")
     root <- .study_root(GAlist)
@@ -51,7 +58,7 @@ openMarkerStat <- function(GAlist=NULL,matrix_dir=NULL,memory_mb=1024,field="z")
   if(!identical(field,"z")){
     studies<-studies[studies$field==field,,drop=FALSE]
     stopifnot(nrow(studies)>0,identical(as.integer(studies$column),seq_len(nrow(studies))),
-              all(studies$study_id %in% GAlist$research$studies$study_id))
+              all(studies$study_id %in% (GAlist$research$studies$study_id %||% GAlist$study$id)))
   }
   if(!all(c("study_id","observed","missing")%in%names(studies))||!.gact_ids(studies$study_id))
     stop("Invalid prepared study catalogue.",call.=FALSE)
